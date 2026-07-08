@@ -1,71 +1,70 @@
-from fastapi import FastAPI, HTTPException
-from fastapi import File, Form, UploadFile
+"""Application entrypoint.
+
+``app = create_app()`` at the bottom keeps the existing uvicorn target
+(``src.app:app``) and Docker compose command unchanged.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from starlette import status
-from src.schemas import AlertItem, FileItem, FileUpdate
-from src.service import create_file, delete_file, get_file, list_alerts, list_files, update_file, STORAGE_DIR
-from src.tasks import scan_file_for_threats
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.responses import Response
 
-app = FastAPI()
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+from src.api.errors import register_handlers
+from src.api.v1.alerts import router as alerts_router
+from src.api.v1.files import router as files_router
+from src.core.config import get_settings
+from src.core.logging import request_id_var, setup_logging
+from src.db.session import engine
 
 
-@app.get("/files", response_model=list[FileItem])
-async def list_files_view():
-    return await list_files()
+class RequestIdMiddleware(BaseHTTPMiddleware):
+    """Propagate or generate an ``X-Request-ID`` and expose it to logging."""
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:8]
+        token = request_id_var.set(request_id)
+        try:
+            response = await call_next(request)
+        finally:
+            request_id_var.reset(token)
+        response.headers["x-request-id"] = request_id
+        return response
 
 
-@app.get("/alerts", response_model=list[AlertItem])
-async def list_alerts_view():
-    return await list_alerts()
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    setup_logging()
+    yield
+    await engine.dispose()
 
 
-@app.post("/files", response_model=FileItem, status_code=201)
-async def create_file_view(
-    title: str = Form(...),
-    file: UploadFile = File(...),
-):
-    file_item = await create_file(title=title, upload_file=file)
-    scan_file_for_threats.delay(file_item.id)
-    return file_item
-
-
-@app.get("/files/{file_id}", response_model=FileItem)
-async def get_file_view(file_id: str):
-    return await get_file(file_id)
-
-
-@app.patch("/files/{file_id}", response_model=FileItem)
-async def update_file_view(
-    file_id: str,
-    payload: FileUpdate,
-):
-    return await update_file(file_id=file_id, title=payload.title)
-
-
-@app.get("/files/{file_id}/download")
-async def download_file(file_id: str):
-    file_item = await get_file(file_id)
-    stored_path = STORAGE_DIR / file_item.stored_name
-    if not stored_path.exists():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
-    return FileResponse(
-        path=stored_path,
-        media_type=file_item.mime_type,
-        filename=file_item.original_name,
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(title="File Share API", version="1.0.0", lifespan=lifespan)
+    app.add_middleware(RequestIdMiddleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
+    app.include_router(files_router)
+    app.include_router(alerts_router)
+    register_handlers(app)
 
-@app.delete("/files/{file_id}", status_code=204)
-async def delete_file_view(file_id: str):
-    await delete_file(file_id)
+    @app.get("/health", tags=["health"])
+    async def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()
