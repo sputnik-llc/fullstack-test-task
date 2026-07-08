@@ -18,3 +18,26 @@
 **Открыть фронт:** ```http://localhost:3000/test``` 
 
 **Открыть бэк:** ```http://localhost:8000/docs```
+
+---
+
+## Решение
+
+Подробный разбор изменений, обоснования решений (ADR) и таблица найденных багов —
+в [`SOLUTION.md`](./SOLUTION.md).
+
+**Быстрый старт:**
+```bash
+docker compose -f docker-compose.dev.yml up -d --build
+docker exec -it backend alembic upgrade head
+```
+
+**Проверки (без Docker):**
+```bash
+cd backend && uv sync && uv run pytest -q      # тесты (+ ruff / mypy)
+cd frontend && npm ci && npm run build          # сборка фронтенда
+```
+
+Удобные цели собраны в `Makefile` (`make up`, `make migrate`, `make backend-test`, …),
+а lint/type/test гоняются в CI (`.github/workflows/ci.yml`).
+
