@@ -14,6 +14,7 @@ from collections.abc import AsyncIterator, Callable
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from src.api.deps import get_scan_enqueue, get_session, get_storage
@@ -27,6 +28,14 @@ from src.storage.local_storage import LocalStorage
 async def engine(tmp_path):
     # File-based (not :memory:) so connections from different sessions share data.
     eng = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'test.db'}", future=True)
+
+    # Enforce foreign keys so cascade/restrict behavior matches Postgres.
+    @event.listens_for(eng.sync_engine, "connect")
+    def _enable_foreign_keys(dbapi_connection, _record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
     async with eng.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield eng
