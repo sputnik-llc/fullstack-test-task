@@ -40,7 +40,7 @@ jobs:
         run: uv run pytest -q
 
   frontend:
-    name: Frontend (build)
+    name: Frontend (build + test)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -60,3 +60,6 @@ jobs:
 
       - name: Build (type-checks + compiles)
         run: npm run build
+
+      - name: Test
+        run: npm test
