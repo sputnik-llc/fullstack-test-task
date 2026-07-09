@@ -1,19 +1,12 @@
-"""Domain-level exceptions.
-
-Raised by the service/storage layers and mapped to HTTP responses at the API
-boundary (see ``src/api/errors.py``). Keeping them domain-specific means the
-business logic never imports FastAPI/HTTP concepts.
-"""
-
 from __future__ import annotations
 
 
 class DomainError(Exception):
-    """Base class for all expected, user-facing domain errors."""
+    """Base class for expected, user-facing domain errors."""
 
 
 class NotFoundError(DomainError):
-    """A referenced entity (e.g. a file id) does not exist."""
+    """A referenced entity does not exist."""
 
 
 class EmptyFileError(DomainError):

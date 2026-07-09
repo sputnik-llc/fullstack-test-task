@@ -1,9 +1,3 @@
-"""Application entrypoint.
-
-``app = create_app()`` at the bottom keeps the existing uvicorn target
-(``src.app:app``) and Docker compose command unchanged.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -24,8 +18,6 @@ from src.db.session import engine
 
 
 class RequestIdMiddleware(BaseHTTPMiddleware):
-    """Propagate or generate an ``X-Request-ID`` and expose it to logging."""
-
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:8]
         token = request_id_var.set(request_id)

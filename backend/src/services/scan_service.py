@@ -1,14 +1,3 @@
-"""Background file processing.
-
-This used to be three Celery tasks (``scan_file_for_threats`` →
-``extract_file_metadata`` → ``send_file_alert``), each opening its own session,
-re-fetching the same row and committing — i.e. three broker round-trips and
-three transactions per file. They were always sequential, so the whole thing
-collapses into a single function that does scan + metadata + alert in ONE
-transaction. The Celery task in ``src/tasks/tasks.py`` is now a thin wrapper
-around :func:`process_file`.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -32,10 +21,6 @@ async def process_file(
     file_id: str,
     settings: Settings,
 ) -> None:
-    """Scan a file, extract metadata and emit the appropriate alert.
-
-    Idempotent-ish: safe to retry; a missing file row is a no-op.
-    """
     file_item = await file_repo.get_by_id(session, file_id)
     if not file_item:
         log.warning("scan: file %s not found, skipping", file_id)

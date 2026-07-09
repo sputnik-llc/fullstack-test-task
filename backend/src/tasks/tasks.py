@@ -1,13 +1,3 @@
-"""Background tasks.
-
-The original code had three tasks chained via ``.delay()`` and ran async
-SQLAlchemy inside the sync worker through a hand-rolled, module-global event
-loop. Here there is a single task per file, executed under a fresh event loop
-(``asyncio.run``). Because asyncpg connections are bound to the loop they were
-created on, the worker engine uses ``NullPool`` so no connection is ever reused
-across loops.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -34,5 +24,4 @@ async def _process_uploaded_file(file_id: str) -> None:
 
 @celery_app.task(name="src.tasks.tasks.process_uploaded_file")  # type: ignore[untyped-decorator]
 def process_uploaded_file(file_id: str) -> None:
-    """Scan + extract metadata + emit alert for one uploaded file."""
     asyncio.run(_process_uploaded_file(file_id))

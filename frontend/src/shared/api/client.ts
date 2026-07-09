@@ -1,8 +1,3 @@
-/**
- * Thin API client. All HTTP goes through here so the base URL, error handling
- * and caching policy live in one place. The base URL is overridable via
- * NEXT_PUBLIC_API_URL; defaults to the local dev backend.
- */
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 

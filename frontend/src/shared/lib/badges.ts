@@ -1,4 +1,3 @@
-/** Map domain status/level strings to Bootstrap badge variants. */
 export type BadgeVariant = "danger" | "warning" | "success" | "secondary";
 
 export function levelVariant(level: string): BadgeVariant {

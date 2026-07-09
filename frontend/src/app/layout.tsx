@@ -12,8 +12,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // The favicon is provided via the app/icon.ico convention, which is
-  // basePath-aware (avoids the broken "/public/favicon.ico" link).
   return (
     <html lang="ru">
       <body>

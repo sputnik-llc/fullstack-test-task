@@ -1,9 +1,3 @@
-"""File business logic: orchestration of repositories + storage + scanning.
-
-Services are the only place transactions are committed. They raise domain
-exceptions (``src.core.exceptions``); the API layer maps those to HTTP.
-"""
-
 from __future__ import annotations
 
 import logging

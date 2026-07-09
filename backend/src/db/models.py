@@ -1,10 +1,3 @@
-"""SQLAlchemy models.
-
-Moved here from the old ``src/models.py``. Schema is unchanged (column names,
-types, constraints match the initial migration); we only add supporting
-indexes that the list/order-by queries rely on (see the follow-up migration).
-"""
-
 from __future__ import annotations
 
 from datetime import datetime

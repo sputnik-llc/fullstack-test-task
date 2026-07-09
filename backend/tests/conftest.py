@@ -1,10 +1,4 @@
-"""Shared test fixtures.
-
-The API is exercised through httpx's ASGI transport against an isolated SQLite
-database (no Postgres/Docker needed), with the storage, session and scan-enqueue
-dependencies overridden. Domain/scan logic is tested directly against its own
-session + a temp storage dir.
-"""
+"""Shared test fixtures."""
 
 from __future__ import annotations
 

@@ -1,18 +1,9 @@
-"""Logging setup.
-
-Plain stdlib logging with a consistent format. A request id (set by the
-middleware in ``src/app.py``) is included when present so a single request can
-be traced across the API and the worker logs.
-"""
-
 from __future__ import annotations
 
 import contextvars
 import logging
 import sys
 
-# Populated per-request by RequestIdMiddleware; "-" everywhere else (worker,
-# startup).
 request_id_var: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
 
 
@@ -32,5 +23,4 @@ def setup_logging(level: str | int = "INFO") -> None:
     root = logging.getLogger()
     root.handlers[:] = [handler]
     root.setLevel(level)
-    # Quiet down noisy libs.
     logging.getLogger("sqlalchemy.engine").setLevel("WARNING")

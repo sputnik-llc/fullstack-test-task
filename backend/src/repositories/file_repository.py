@@ -1,11 +1,3 @@
-"""Data-access layer for files.
-
-Repositories own SQL only. They take the session as a parameter (dependency
-injection) so they are trivially testable and reusable from both the API and
-the Celery worker. They never commit — transaction boundaries live in the
-service layer.
-"""
-
 from __future__ import annotations
 
 from sqlalchemy import select
@@ -28,7 +20,7 @@ async def get_by_id(session: AsyncSession, file_id: str) -> StoredFile | None:
 
 async def add(session: AsyncSession, file: StoredFile) -> StoredFile:
     session.add(file)
-    await session.flush()  # populate server-side defaults (id is client-set, but keep symmetry)
+    await session.flush()
     return file
 
 

@@ -17,10 +17,6 @@ function errorMessage(error: unknown): string {
   return "Произошла ошибка при загрузке файлов";
 }
 
-/**
- * Loads files and polls while any are still being processed, so the table
- * reflects scan results without a manual refresh.
- */
 export function useFiles(pollIntervalMs = 3000): FilesState {
   const [files, setFiles] = useState<FileItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);

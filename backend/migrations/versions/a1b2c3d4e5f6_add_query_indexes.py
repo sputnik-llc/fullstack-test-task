@@ -4,8 +4,6 @@ Revision ID: a1b2c3d4e5f6
 Revises: 0d6439d2e79f
 Create Date: 2026-07-08 16:40:00.000000
 
-The list endpoints order by ``created_at`` and alerts are looked up by
-``file_id``; add covering indexes so those queries stay fast as the tables grow.
 """
 
 from collections.abc import Sequence

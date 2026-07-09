@@ -1,5 +1,3 @@
-"""Map domain exceptions to HTTP responses at the API boundary."""
-
 from __future__ import annotations
 
 from fastapi import FastAPI, Request
