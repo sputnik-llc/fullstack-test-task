@@ -1,12 +1,12 @@
 import asyncio
-import os
 from pathlib import Path
 from celery import Celery
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+from src.config import get_settings
+from src.database import async_session_maker
 from src.models import Alert, StoredFile
-from src.service import STORAGE_DIR, DB_URL
+from src.storage import STORAGE_DIR
 
-REDIS_URL = os.environ.get("REDIS_URL", "redis://backend-redis:6379/0")
+settings = get_settings()
 _worker_loop: asyncio.AbstractEventLoop | None = None
 
 
@@ -18,9 +18,11 @@ def run_in_worker_loop(coroutine):
     return _worker_loop.run_until_complete(coroutine)
 
 
-celery_app = Celery("file_tasks", broker=REDIS_URL, backend=REDIS_URL)
-engine = create_async_engine(DB_URL)
-async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
+celery_app = Celery(
+    "file_tasks",
+    broker=settings.celery_broker_url,
+    backend=settings.celery_broker_url,
+)
 
 
 async def _scan_file_for_threats(file_id: str) -> None:
