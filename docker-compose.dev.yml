@@ -1,46 +1,79 @@
+name: fullstack-test-task
+
+x-backend-build: &backend-build
+  context: ./backend
+  dockerfile: Dockerfile
+
 services:
   backend:
-    build: ./backend
+    image: fullstack-test-task-backend:dev
+    build:
+      <<: *backend-build
     command: uvicorn src.app:app --host 0.0.0.0 --reload --port 8000
     container_name: backend
+    restart: unless-stopped
     volumes:
       - ./backend:/backend
     env_file: ".env.dev"
     ports:
       - "8000:8000"
     depends_on:
-      - backend-db
+      backend-db:
+        condition: service_healthy
+      backend-redis:
+        condition: service_started
 
   backend-worker:
-    build: ./backend
+    image: fullstack-test-task-backend:dev
+    build:
+      <<: *backend-build
     command: [ 'celery', '-A', 'src.tasks.celery_app', 'worker', '-l', 'info' ]
     container_name: backend-worker
+    restart: unless-stopped
     env_file: ".env.dev"
     volumes:
       - ./backend:/backend
     depends_on:
-      - backend-db
+      backend-db:
+        condition: service_healthy
+      backend-redis:
+        condition: service_started
 
   backend-db:
-    image: postgres:latest
+    image: postgres:16-alpine
     container_name: backend-db
+    restart: unless-stopped
     ports:
-      - "5433:5433"
+      - "127.0.0.1:5433:5432"
     env_file: ".env.dev"
     volumes:
-      - backend-db-volume:/var/lib/postgresql
+      - backend-db-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   backend-redis:
-    image: redis:latest
+    image: redis:7-alpine
     container_name: backend-redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: frontend
+    restart: unless-stopped
     ports:
       - "3000:3000"
+    depends_on:
+      - backend
 
 volumes:
   backend-db-volume:
