@@ -12,14 +12,12 @@
 
 ## Архитектура бэкенда
 
-```mermaid
-flowchart TD
-    api["api/v1 — files, alerts<br/>deps · errors · /health"] --> svc["services<br/>file · scan · alert · scan_rules"]
-    svc --> repo["repositories<br/>file · alert"]
-    svc --> storage["storage<br/>LocalStorage"]
-    repo --> db[("db — models · session")]
-    svc -- "enqueue(file_id)" --> task["tasks<br/>process_uploaded_file"]
-    task --> svc
+```
+api/v1 — files, alerts · deps · errors · /health
+  └ services — file · scan · alert · scan_rules
+       ├ repositories (file, alert) → db (models, session)
+       ├ storage (LocalStorage)
+       └ enqueue(file_id) → tasks (process_uploaded_file) → снова в services
 ```
 
 Зависимости идут внутрь: `api → services → repositories → db`. HTTP живёт только в `api`, бизнес-логика его не импортирует. `scan_rules` — чистые функции без БД и async, поэтому правила сканирования тестятся тривиально и переиспользуются где угодно.
