@@ -1,41 +1,31 @@
 # Changelog
 
-All notable changes to this project are listed here. The original task source is
-preserved as the starting point; this log describes the refactor on top of it.
+Список заметных изменений. Исходное задание оставлено как есть, этот лог описывает рефакторинг поверх него.
 
-## [Unreleased] — refactor
+## [Unreleased] — рефакторинг
 
-### Backend
-- Split the monolith (`app/models/schemas/service/tasks`) into a layered
-  architecture: `core`, `db`, `repositories`, `services`, `storage`, `schemas`,
-  `tasks`, `api`.
-- Single `Settings` source of truth (`pydantic-settings`); dependency-injected
-  async sessions; repositories own SQL, services own transactions.
-- Domain exceptions mapped to HTTP at the API boundary; added `/health`,
-  `X-Request-ID` middleware, structured logging and graceful shutdown.
-- **Optimization:** collapsed the 3-step Celery pipeline (scan / metadata /
-  alert) into a single transactional task and removed the global event-loop hack
-  (per-task `asyncio.run` + `NullPool` worker engine).
-- Streaming uploads with a size cap (replaces whole-file buffering).
-- Added `greenlet` runtime dependency required by async SQLAlchemy.
-- Migrations: query indexes (`a1b2c3d4e5f6`),
-  `ON DELETE CASCADE` on `alerts.file_id` (`b3c4d5e6f7a8`).
-- **Bugfix:** `DELETE /files/{id}` no longer returns 500 for scanned files.
+### Бэкенд
+- Монолит (`app/models/schemas/service/tasks`) разбит на слои: `core`, `db`, `repositories`, `services`, `storage`, `schemas`, `tasks`, `api`.
+- Конфиг в одном `Settings` (`pydantic-settings`); сессии приходят через Depends; репозитории владеют SQL, сервисы — транзакциями.
+- Доменные исключения маппятся в HTTP на границе API; добавлены `/health`, middleware с `X-Request-ID`, логирование и graceful shutdown.
+- Оптимизация: три Celery-задачи сканирования (скан / метаданные / алерт) схлопнуты в одну транзакционную задачу; убран глобальный event-loop в воркере (`asyncio.run` + `NullPool`).
+- Аплоад стримится на диск с лимитом размера вместо буферизациии всего файла в памяти.
+- Добавлена runtime-зависимость `greenlet` (нужна async-SQLAlchemy).
+- Миграции: индексы для `created_at` и `alerts.file_id`; `ON DELETE CASCADE` для `alerts.file_id`.
+- Багфикс: `DELETE /files/{id}` больше не возвращает 500 для отсканированных файлов.
 
-### Frontend
-- Split the single component into `shared` (api/lib) and `features/{files,alerts}`
-  (api/types/hooks/components); `app/page.tsx` is now a thin composition.
-- API base URL via `NEXT_PUBLIC_API_URL`; centralized `apiFetch` with typed errors.
-- Polling while files are processing; Delete (confirm) and Edit-title wired to the
-  existing endpoints; scan metadata shown in the table.
-- Fixed the favicon (`app/icon.ico` convention, basePath-aware).
+### Фронтенд
+- Один компонент разбит на `shared` (api/lib) и `features/{files,alerts}` (api/types/hooks/components); `app/page.tsx` стал тонкой композицией.
+- Базовый URL через `NEXT_PUBLIC_API_URL`; централизованный `apiFetch` с типизированными ошибками.
+- Polling, пока файлы в обработке; удаление (с подтверждением) и переименование; метаданные в таблице.
+- Починен favicon (конвенция `app/icon.ico`, учитывает basePath).
 
-### Infrastructure
-- Fixed the frontend image build (removed a `COPY` of a non-existent file).
-- Added Postgres/Redis healthchecks, restart policies and correct `depends_on`.
-- Mounted the Postgres volume at `/var/lib/postgresql` (required by `postgres:18+`).
-- Added GitHub Actions CI, a `Makefile` and a `pre-commit` config.
+### Инфраструктура
+- Починена сборка образа фронта (убран `COPY` несуществующего файла).
+- Добавлены healthchecks для Postgres/Redis, restart-политики и корректные `depends_on`.
+- Маунт Postgres перенесён на `/var/lib/postgresql` (требование `postgres:18+`).
+- Добавлены CI (GitHub Actions), `Makefile` и pre-commit.
 
-### Tests
-- `pytest` suite (24 tests): scan rules, storage, scan service, files API
-  lifecycle + error cases, health — against an isolated SQLite DB.
+### Тесты
+- pytest (24 теста): scan_rules, storage, scan_service, files API, health — на изолированной SQLite.
+- Vitest для хуков `useFiles`/`useAlerts` во фронтенде.
