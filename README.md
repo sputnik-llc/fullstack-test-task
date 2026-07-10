@@ -14,7 +14,37 @@
 1. ```docker compose -f docker-compose.dev.yml up```
 2. ```docker exec -it backend alembic upgrade head```
 
-
-**Открыть фронт:** ```http://localhost:3000/test``` 
-
+**Открыть фронт:** ```http://localhost:3000/test```
 **Открыть бэк:** ```http://localhost:8000/docs```
+
+---
+
+# Что было сделано
+
+## Backend
+
+### Архитектура
+- Вынес конфигурацию в отдельный модуль `config.py` с использованием Pydantic Settings
+- Создал общий модуль для работы с БД `database.py` с настройкой connection pooling
+- Внедрил паттерн Repository для работы с данными (`repositories.py`)
+- Разделил логику на сервисы: `FileStorageService` и `FileScannerService`
+- Добавил структурированное логирование через `logger.py`
+- Почистил API слой в `app.py` - теперь он работает только через сервисы
+
+### Оптимизации
+- Настроил connection pooling для БД (pool_size=10, max_overflow=20)
+- Перевел все операции с файлами на async I/O с помощью `aiofiles` - теперь чтение и запись файлов не блокируют event loop
+
+## Frontend
+
+### Разделение на слои
+- Вынес API calls в отдельный клиент `api.ts`
+- Создал custom hooks: `useFilesAndAlerts` и `useFileUpload` для работы с данными
+- Разбил один большой компонент на несколько: `FileTable`, `AlertTable`, `UploadModal`
+- Вынес утилитные функции в `utils.ts`
+- Главная страница теперь просто оркестрирует компоненты
+
+## Зависимости
+Добавил в backend:
+- `pydantic-settings>=2.0.0` - для конфигурации
+- `aiofiles>=24.1.0` - для async работы с файлами
