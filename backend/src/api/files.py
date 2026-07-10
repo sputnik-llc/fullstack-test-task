@@ -3,7 +3,7 @@ from fastapi.responses import FileResponse
 
 from src.api.deps import FileServiceDep
 from src.schemas import FileItem, FileUpdate
-from src.tasks import scan_file_for_threats
+from src.tasks import process_file
 
 router = APIRouter(prefix="/files", tags=["files"])
 
@@ -20,7 +20,7 @@ async def create_file(
     file: UploadFile = File(...),
 ):
     file_item = await service.create(title=title, upload_file=file)
-    scan_file_for_threats.delay(file_item.id)
+    process_file.delay(file_item.id)
     return file_item
 
 
