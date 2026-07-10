@@ -42,7 +42,7 @@ class Alert(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     file_id: Mapped[str] = mapped_column(
         String(36),
-        ForeignKey("files.id"),
+        ForeignKey("files.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
