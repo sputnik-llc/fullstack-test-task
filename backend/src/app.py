@@ -1,13 +1,24 @@
-from fastapi import FastAPI, HTTPException
-from fastapi import File, Form, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from starlette import status
-from src.schemas import AlertItem, FileItem, FileUpdate
-from src.service import create_file, delete_file, get_file, list_alerts, list_files, update_file, STORAGE_DIR
-from src.tasks import scan_file_for_threats
+from contextlib import asynccontextmanager
 
-app = FastAPI()
+from fastapi import FastAPI, File, Form, Query, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from starlette import status
+
+from src.database import engine
+from src.exceptions import AppError
+from src.schemas import AlertItem, FileItem, FileUpdate, PaginatedResponse
+from src.service import create_file, delete_file, get_file, get_file_path, list_alerts, list_files, update_file
+from src.tasks import start_file_pipeline
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    await engine.dispose()
+
+
+app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -20,14 +31,30 @@ app.add_middleware(
 )
 
 
-@app.get("/files", response_model=list[FileItem])
-async def list_files_view():
-    return await list_files()
+@app.exception_handler(AppError)
+async def app_error_handler(request: Request, exc: AppError):
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
 
 
-@app.get("/alerts", response_model=list[AlertItem])
-async def list_alerts_view():
-    return await list_alerts()
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+
+@app.get("/files", response_model=PaginatedResponse)
+async def list_files_view(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+):
+    return await list_files(page=page, page_size=page_size)
+
+
+@app.get("/alerts", response_model=PaginatedResponse)
+async def list_alerts_view(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+):
+    return await list_alerts(page=page, page_size=page_size)
 
 
 @app.post("/files", response_model=FileItem, status_code=201)
@@ -36,7 +63,7 @@ async def create_file_view(
     file: UploadFile = File(...),
 ):
     file_item = await create_file(title=title, upload_file=file)
-    scan_file_for_threats.delay(file_item.id)
+    start_file_pipeline(file_item.id)
     return file_item
 
 
@@ -46,19 +73,14 @@ async def get_file_view(file_id: str):
 
 
 @app.patch("/files/{file_id}", response_model=FileItem)
-async def update_file_view(
-    file_id: str,
-    payload: FileUpdate,
-):
+async def update_file_view(file_id: str, payload: FileUpdate):
     return await update_file(file_id=file_id, title=payload.title)
 
 
 @app.get("/files/{file_id}/download")
 async def download_file(file_id: str):
     file_item = await get_file(file_id)
-    stored_path = STORAGE_DIR / file_item.stored_name
-    if not stored_path.exists():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
+    stored_path = get_file_path(file_item)
     return FileResponse(
         path=stored_path,
         media_type=file_item.mime_type,
