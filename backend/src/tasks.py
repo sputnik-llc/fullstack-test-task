@@ -4,7 +4,7 @@ from celery import Celery
 from src.core.config import settings
 from src.core.database import async_session_maker
 from src.models import Alert, StoredFile
-from src.service import STORAGE_DIR
+from src.storage import file_storage
 
 _worker_loop: asyncio.AbstractEventLoop | None = None
 
@@ -57,8 +57,7 @@ async def _extract_file_metadata(file_id: str) -> None:
         if not file_item:
             return
 
-        stored_path = STORAGE_DIR / file_item.stored_name
-        if not stored_path.exists():
+        if not await file_storage.exists(file_item.stored_name):
             file_item.processing_status = "failed"
             file_item.scan_status = file_item.scan_status or "failed"
             file_item.scan_details = "stored file not found during metadata extraction"
@@ -73,12 +72,12 @@ async def _extract_file_metadata(file_id: str) -> None:
         }
 
         if file_item.mime_type.startswith("text/"):
-            content = stored_path.read_text(encoding="utf-8", errors="ignore")
+            content = await file_storage.read_text(file_item.stored_name)
             metadata["line_count"] = len(content.splitlines())
             metadata["char_count"] = len(content)
         elif file_item.mime_type == "application/pdf":
-            content = stored_path.read_bytes()
-            metadata["approx_page_count"] = max(content.count(b"/Type /Page"), 1)
+            raw = await file_storage.read_bytes(file_item.stored_name)
+            metadata["approx_page_count"] = max(raw.count(b"/Type /Page"), 1)
 
         file_item.metadata_json = metadata
         file_item.processing_status = "processed"
