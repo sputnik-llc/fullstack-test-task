@@ -4,14 +4,15 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 from alembic import context
-from src.service import DB_URL
-from src.models import Base
-import src.models
+import core.alerts.models  # noqa: F401  register Alert
+import core.files.models  # noqa: F401  register StoredFile
+from app_settings import settings
+from core.common.models import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-config.set_main_option('sqlalchemy.url', DB_URL)
+config.set_main_option("sqlalchemy.url", settings.db.url)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

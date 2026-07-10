@@ -6,11 +6,76 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.18.4",
+    "asgiref>=3.11.1",
     "asyncpg>=0.30.0",
     "celery[redis]>=5.6.3",
     "fastapi>=0.135.3",
     "pydantic>=2.12.5",
+    "pydantic-settings>=2.7.1",
     "python-multipart>=0.0.20",
     "sqlalchemy>=2.0.48",
     "uvicorn>=0.42.0",
 ]
+
+[dependency-groups]
+dev = [
+    "celery-types>=0.26.0",
+    "mypy>=2.2.0",
+    "ruff>=0.15.21",
+]
+
+# --- RUFF (Linter & Formatter) ---
+[tool.ruff]
+line-length = 79
+target-version = "py314"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "TC",  # flake8-type-checking
+]
+ignore = [
+    "B008",   # FastAPI uses dependency calls in defaults.
+    "TC003",  # Keep stdlib annotations importable for runtime introspection.
+]
+
+[tool.ruff.lint.extend-per-file-ignores]
+"migrations/**.py" = ["E", "F", "I"]
+"**/migrations/**.py" = ["E", "F", "I"]
+"src/services/api/*/routes.py" = ["TC002"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+# --- MYPY (Type Checking) ---
+[tool.mypy]
+python_version = "3.14"
+plugins = ["pydantic.mypy"]
+strict = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+enable_error_code = ["explicit-override"]
+mypy_path = "src"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = [
+    "*.migrations.*",
+    "migrations.*",
+    "*.tests.*",
+    "services.*.tests.*",
+    "services.*.conftest",
+    "conftest",
+]
+ignore_errors = true
