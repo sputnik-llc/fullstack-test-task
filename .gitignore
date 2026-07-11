@@ -17,3 +17,7 @@ backend/storage/*
 # Local helpers
 _write_batch*.py
 uv.lock.bak
+
+# Local docker diagnostics (never commit)
+.docker_*.txt
+.docker_*.log

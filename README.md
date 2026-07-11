@@ -50,4 +50,4 @@ uv run pytest
 - **В образ** копируется исходный код (`COPY`) — основной способ запуска.
 - В dev compose `./backend` **примонтирован** для hot-reload; это не «вынос логики наружу», а DX.
 - Бинарные загрузки — в volume `file-storage`, общий для API и worker.
-- Старт: wait DB/Redis → migrate → app (как в mail-manager / coffeestudio entrypoint).
+- Старт: wait DB/Redis → migrate → app.

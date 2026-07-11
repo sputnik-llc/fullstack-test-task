@@ -9,11 +9,20 @@ import { useDashboardData } from "../hooks/useDashboardData";
 import { useFileUpload } from "../hooks/useFileUpload";
 
 export default function Page() {
-  const { files, alerts, isLoading, errorMessage, setErrorMessage, loadData } =
-    useDashboardData();
+  const {
+    files,
+    alerts,
+    isLoading,
+    isRefreshing,
+    errorMessage,
+    setErrorMessage,
+    loadData,
+    needsPolling,
+  } = useDashboardData();
 
   const upload = useFileUpload({
-    onSuccess: loadData,
+    // Silent refresh: keep current table, then polling picks up processed state.
+    onSuccess: () => loadData({ silent: true }),
     onError: setErrorMessage,
   });
 
@@ -22,8 +31,10 @@ export default function Page() {
       <Row className="justify-content-center">
         <Col xxl={10} xl={11}>
           <DashboardHeader
-            onRefresh={() => void loadData()}
+            onRefresh={() => void loadData({ silent: true })}
             onAdd={() => upload.setShowModal(true)}
+            isRefreshing={isRefreshing}
+            isPolling={needsPolling}
           />
 
           {errorMessage ? (

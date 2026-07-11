@@ -21,7 +21,7 @@ done
 echo ">>> Redis is ready"
 
 # Migrations only in the API process to avoid races with celery workers
-# (same idea as mail-manager: migrate when starting uvicorn).
+# Run migrations only for the API process (not for the Celery worker).
 if [ "$1" = "uvicorn" ] || [ "${RUN_MIGRATIONS:-0}" = "1" ]; then
   echo ">>> Applying database migrations (alembic upgrade head)..."
   alembic upgrade head

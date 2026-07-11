@@ -1,6 +1,7 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette import status
@@ -15,6 +16,21 @@ from src.errors import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _json_safe_validation_errors(errors: list) -> list:
+    """Make RequestValidationError.errors() JSON-serializable."""
+    safe: list = []
+    for err in errors:
+        item = dict(err)
+        ctx = item.get("ctx")
+        if isinstance(ctx, dict):
+            item["ctx"] = {
+                key: (str(value) if isinstance(value, BaseException) else value)
+                for key, value in ctx.items()
+            }
+        safe.append(item)
+    return safe
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -71,9 +87,10 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def request_validation_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
         logger.warning("request_validation errors=%s", exc.errors())
+        # Pydantic may put Exception instances into error ctx; stringify them.
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            content={"detail": exc.errors()},
+            content={"detail": jsonable_encoder(_json_safe_validation_errors(exc.errors()))},
         )
 
     @app.exception_handler(Exception)
