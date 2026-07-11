@@ -1,8 +1,5 @@
-"""Domain exceptions — no HTTP coupling."""
-
-
 class AppError(Exception):
-    """Base domain error."""
+    """Базовая доменная ошибка."""
 
     def __init__(self, message: str) -> None:
         self.message = message
@@ -10,20 +7,20 @@ class AppError(Exception):
 
 
 class ResourceNotFoundError(AppError):
-    pass
+    """Ресурс не найден."""
 
 
 class EmptyUploadError(AppError):
-    pass
+    """Загружен пустой файл."""
 
 
 class PayloadTooLargeError(AppError):
-    pass
+    """Превышен лимит размера upload."""
 
 
 class StorageIOError(AppError):
-    pass
+    """Ошибка файлового хранилища."""
 
 
 class ValidationDomainError(AppError):
-    pass
+    """Доменная ошибка валидации входных данных."""

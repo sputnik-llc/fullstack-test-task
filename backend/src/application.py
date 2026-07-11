@@ -1,5 +1,3 @@
-"""FastAPI application factory."""
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -14,9 +12,19 @@ from src.logging_setup import configure_logging
 from src.settings import get_settings
 from src.storage.local import ensure_storage_dir
 
+API_DESCRIPTION = """
+API файлообменника: загрузка файлов, фоновая проверка и алерты.
+
+### Контракт
+- Публичные эндпоинты без токенов.
+- `stored_name` не отдаётся в JSON-ответах.
+- Фоновая обработка: scan → metadata → alert (одна Celery-задача).
+"""
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    """Инициализация логирования, storage и engine; dispose при остановке."""
     configure_logging()
     settings = get_settings()
     ensure_storage_dir(settings=settings)
@@ -26,8 +34,20 @@ async def lifespan(_: FastAPI):
 
 
 def create_app() -> FastAPI:
+    """Собрать FastAPI-приложение с CORS, handlers и роутерами."""
     settings = get_settings()
-    app = FastAPI(title="File Exchange API", lifespan=lifespan)
+    app = FastAPI(
+        title="File Exchange API",
+        description=API_DESCRIPTION,
+        version="1.0.0",
+        lifespan=lifespan,
+        contact={"name": "File Exchange"},
+        openapi_tags=[
+            {"name": "system", "description": "Служебные эндпоинты"},
+            {"name": "files", "description": "CRUD и скачивание файлов"},
+            {"name": "alerts", "description": "Лента алертов обработки"},
+        ],
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

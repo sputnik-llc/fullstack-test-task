@@ -1,5 +1,3 @@
-"""Map domain errors and unexpected failures to HTTP responses."""
-
 import logging
 
 from fastapi import FastAPI, Request
@@ -20,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
+    """Зарегистрировать маппинг доменных ошибок в HTTP-ответы."""
+
     @app.exception_handler(ResourceNotFoundError)
     async def not_found_handler(_: Request, exc: ResourceNotFoundError) -> JSONResponse:
         logger.warning("not_found detail=%s", exc.message)
@@ -78,7 +78,12 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def unhandled_handler(_: Request, exc: Exception) -> JSONResponse:
-        logger.error("unhandled_exception type=%s reason=%s", type(exc).__name__, exc, exc_info=True)
+        logger.error(
+            "unhandled_exception type=%s reason=%s",
+            type(exc).__name__,
+            exc,
+            exc_info=True,
+        )
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={"detail": "Internal server error"},

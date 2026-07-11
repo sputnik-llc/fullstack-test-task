@@ -1,5 +1,3 @@
-"""Async SQLAlchemy engine and session helpers."""
-
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -17,6 +15,7 @@ _session_factory: async_sessionmaker[AsyncSession] | None = None
 
 
 def create_engine(settings: Settings | None = None) -> AsyncEngine:
+    """Создать async engine по settings."""
     cfg = settings or get_settings()
     return create_async_engine(
         cfg.database_url,
@@ -25,6 +24,7 @@ def create_engine(settings: Settings | None = None) -> AsyncEngine:
 
 
 def get_engine() -> AsyncEngine:
+    """Ленивый singleton engine API-процесса."""
     global _engine, _session_factory
     if _engine is None:
         _engine = create_engine()
@@ -33,6 +33,7 @@ def get_engine() -> AsyncEngine:
 
 
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """Session factory API-процесса."""
     global _session_factory
     if _session_factory is None:
         get_engine()
@@ -41,6 +42,7 @@ def get_session_factory() -> async_sessionmaker[AsyncSession]:
 
 
 async def get_db_session() -> AsyncIterator[AsyncSession]:
+    """Dependency-compatible генератор сессии."""
     session_factory = get_session_factory()
     async with session_factory() as session:
         yield session
@@ -48,7 +50,11 @@ async def get_db_session() -> AsyncIterator[AsyncSession]:
 
 @asynccontextmanager
 async def worker_session_scope(settings: Settings | None = None):
-    """Fresh engine per worker job — avoids event-loop leakage across tasks."""
+    """
+    Свежий engine+session на одну worker-задачу.
+
+    Dispose engine после выхода — защита от утечки loop между задачами.
+    """
     cfg = settings or get_settings()
     engine = create_engine(cfg)
     factory = async_sessionmaker(engine, expire_on_commit=False)
@@ -60,6 +66,7 @@ async def worker_session_scope(settings: Settings | None = None):
 
 
 async def dispose_engine() -> None:
+    """Закрыть singleton engine API-процесса."""
     global _engine, _session_factory
     if _engine is not None:
         await _engine.dispose()

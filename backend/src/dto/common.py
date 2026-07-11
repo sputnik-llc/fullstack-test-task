@@ -1,13 +1,19 @@
-"""Shared request validators."""
-
 from uuid import UUID
 
 from fastapi import HTTPException, Path
 from starlette import status
 
 
-def file_id_path(file_id: str = Path(..., min_length=36, max_length=36)) -> str:
-    """Validate path file_id as UUID string."""
+def file_id_path(
+    file_id: str = Path(
+        ...,
+        min_length=36,
+        max_length=36,
+        description="UUID файла",
+        examples=["550e8400-e29b-41d4-a716-446655440000"],
+    ),
+) -> str:
+    """Валидирует path-параметр file_id как UUID."""
     try:
         return str(UUID(file_id))
     except ValueError as exc:

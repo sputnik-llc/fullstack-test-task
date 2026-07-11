@@ -1,5 +1,3 @@
-"""Alert persistence with projections."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -23,6 +21,7 @@ def _row_to_alert(row: Any) -> AlertItem:
 
 
 async def list_alert_items(*, session: AsyncSession) -> list[AlertItem]:
+    """Список алертов (projection AlertItem), order by created_at desc."""
     result = await session.execute(
         select(*ALERT_ITEM_COLUMNS).order_by(Alert.created_at.desc())
     )
@@ -30,6 +29,7 @@ async def list_alert_items(*, session: AsyncSession) -> list[AlertItem]:
 
 
 async def alert_exists_for_file(*, session: AsyncSession, file_id: str) -> bool:
+    """Проверить наличие хотя бы одного алерта для file_id."""
     stmt = select(exists().where(Alert.file_id == file_id))
     result = await session.execute(stmt)
     return bool(result.scalar())
@@ -42,4 +42,5 @@ async def insert_alert(
     level: str,
     message: str,
 ) -> None:
+    """Добавить алерт (без commit — commit на уровне use case / worker)."""
     session.add(Alert(file_id=file_id, level=level, message=message))

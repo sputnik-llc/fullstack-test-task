@@ -1,9 +1,8 @@
-"""File CRUD orchestration."""
-
 from __future__ import annotations
 
 import logging
 import mimetypes
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import UploadFile
@@ -27,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 def _normalize_title(title: str) -> str:
+    """Нормализует title: trim и проверка длины."""
     cleaned = title.strip()
     if not cleaned:
         raise ValidationDomainError("title must not be empty")
@@ -36,14 +36,26 @@ def _normalize_title(title: str) -> str:
 
 
 async def list_files(*, session: AsyncSession) -> list[FileItem]:
+    """Вернуть список файлов для API (projection FileItem)."""
     return await files_data.list_file_items(session=session)
 
 
 async def list_alerts(*, session: AsyncSession) -> list[AlertItem]:
+    """Вернуть список алертов для API."""
     return await alerts_data.list_alert_items(session=session)
 
 
 async def get_file(*, session: AsyncSession, file_id: str) -> FileItem:
+    """
+    Получить файл по id.
+
+    Args:
+        session: async SQLAlchemy-сессия.
+        file_id: UUID файла.
+
+    Raises:
+        ResourceNotFoundError: файл не найден.
+    """
     item = await files_data.get_file_item(session=session, file_id=file_id)
     if item is None:
         raise ResourceNotFoundError("File not found")
@@ -55,8 +67,20 @@ async def create_file(
     session: AsyncSession,
     title: str,
     upload_file: UploadFile,
-    enqueue,
+    enqueue: Callable[..., None],
 ) -> FileItem:
+    """
+    Сохранить upload, создать запись files и поставить pipeline в очередь.
+
+    Args:
+        session: async SQLAlchemy-сессия.
+        title: отображаемое название.
+        upload_file: загружаемый файл.
+        enqueue: callable(file_id=...) для постановки Celery-задачи.
+
+    Returns:
+        FileItem созданной записи.
+    """
     normalized_title = _normalize_title(title)
     file_id = new_file_id()
     settings = get_settings()
@@ -109,6 +133,13 @@ async def create_file(
 
 
 async def update_file(*, session: AsyncSession, file_id: str, title: str) -> FileItem:
+    """
+    Обновить title файла.
+
+    Raises:
+        ResourceNotFoundError: файл не найден.
+        ValidationDomainError: некорректный title.
+    """
     normalized_title = _normalize_title(title)
     item = await files_data.update_file_title(
         session=session,
@@ -122,6 +153,12 @@ async def update_file(*, session: AsyncSession, file_id: str, title: str) -> Fil
 
 
 async def delete_file(*, session: AsyncSession, file_id: str) -> None:
+    """
+    Удалить файл с диска и запись в БД (alerts каскадом).
+
+    Raises:
+        ResourceNotFoundError: файл не найден.
+    """
     ref = await files_data.get_storage_ref(session=session, file_id=file_id)
     if ref is None:
         raise ResourceNotFoundError("File not found")
@@ -135,6 +172,15 @@ async def delete_file(*, session: AsyncSession, file_id: str) -> None:
 
 
 async def resolve_download(*, session: AsyncSession, file_id: str) -> tuple[Path, str, str]:
+    """
+    Подготовить путь, безопасное имя и MIME для скачивания.
+
+    Returns:
+        (path, download_filename, mime_type)
+
+    Raises:
+        ResourceNotFoundError: запись или объект на диске отсутствуют.
+    """
     ref = await files_data.get_storage_ref(session=session, file_id=file_id)
     if ref is None:
         raise ResourceNotFoundError("File not found")

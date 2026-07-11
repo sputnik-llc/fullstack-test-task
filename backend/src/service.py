@@ -1,8 +1,3 @@
-"""Deprecated module kept only to avoid import surprises during transition.
-
-Use use_cases / data / storage packages instead.
-"""
-
 from src.settings import get_settings
 
 settings = get_settings()

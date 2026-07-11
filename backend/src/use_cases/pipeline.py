@@ -1,5 +1,3 @@
-"""Single-flow scan + metadata + alert pipeline."""
-
 from __future__ import annotations
 
 import logging
@@ -24,13 +22,22 @@ def _extract_metadata(
     size: int,
     settings: Settings,
 ) -> dict:
+    """
+    Извлечь метаданные файла с ограничением объёма чтения.
+
+    Args:
+        path: путь к объекту в storage.
+        original_name: исходное имя файла.
+        mime_type: MIME-тип.
+        size: размер в байтах.
+        settings: лимиты чтения text/pdf.
+    """
     metadata: dict = {
         "extension": Path(original_name).suffix.lower(),
         "size_bytes": size,
         "mime_type": mime_type,
     }
     if mime_type.startswith("text/"):
-        # Cap read to avoid DoS on huge text files
         raw = path.read_bytes()[: settings.metadata_text_read_limit]
         content = raw.decode("utf-8", errors="ignore")
         metadata["line_count"] = len(content.splitlines())
@@ -42,6 +49,17 @@ def _extract_metadata(
 
 
 async def run_file_pipeline(*, session: AsyncSession, file_id: str) -> None:
+    """
+    Единый pipeline: scan → metadata → alert.
+
+    Args:
+        session: async SQLAlchemy-сессия worker-а.
+        file_id: UUID файла.
+
+    Notes:
+        Идемпотентен для уже processed+alerted записей.
+        При отсутствии файла на диске выставляет failed + critical alert.
+    """
     settings = get_settings()
     row = await files_data.get_pipeline_row(session=session, file_id=file_id)
     if row is None:
@@ -137,7 +155,6 @@ async def run_file_pipeline(*, session: AsyncSession, file_id: str) -> None:
         )
         return
 
-    # reload attention flags after scan commit
     row = await files_data.get_pipeline_row(session=session, file_id=file_id)
     assert row is not None
 

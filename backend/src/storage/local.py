@@ -1,5 +1,3 @@
-"""Local disk storage with stream write and path safety."""
-
 from __future__ import annotations
 
 import logging
@@ -20,6 +18,7 @@ _CHUNK = 1024 * 64
 
 
 def ensure_storage_dir(*, settings: Settings | None = None) -> Path:
+    """Создать каталог storage при необходимости и вернуть путь."""
     cfg = settings or get_settings()
     path = Path(cfg.storage_dir)
     path.mkdir(parents=True, exist_ok=True)
@@ -27,6 +26,7 @@ def ensure_storage_dir(*, settings: Settings | None = None) -> Path:
 
 
 def _safe_suffix(filename: str | None) -> str:
+    """Вернуть безопасное расширение или пустую строку."""
     suffix = Path(filename or "").suffix
     if not suffix or not _SAFE_SUFFIX.match(suffix):
         return ""
@@ -34,16 +34,24 @@ def _safe_suffix(filename: str | None) -> str:
 
 
 def sanitize_download_name(name: str) -> str:
+    """Очистить имя файла для Content-Disposition."""
     cleaned = Path(name).name.replace("\\", "_").replace("/", "_")
     cleaned = "".join(ch for ch in cleaned if ch.isprintable() and ch not in "\r\n")
     return cleaned or "download.bin"
 
 
 def build_stored_name(*, file_id: str, original_filename: str | None) -> str:
+    """Собрать внутреннее имя объекта storage: {uuid}{suffix}."""
     return f"{file_id}{_safe_suffix(original_filename)}"
 
 
 def resolve_under_storage(*, stored_name: str, settings: Settings | None = None) -> Path:
+    """
+    Резолвить путь внутри storage root с защитой от path traversal.
+
+    Raises:
+        StorageIOError: путь выходит за пределы storage root.
+    """
     cfg = settings or get_settings()
     root = ensure_storage_dir(settings=cfg).resolve()
     candidate = (root / Path(stored_name).name).resolve()
@@ -60,7 +68,22 @@ async def save_upload_stream(
     file_id: str,
     settings: Settings | None = None,
 ) -> tuple[str, int]:
-    """Stream upload to disk. Returns (stored_name, size)."""
+    """
+    Потоково записать upload на диск.
+
+    Args:
+        upload_file: FastAPI UploadFile.
+        file_id: UUID для имени объекта.
+        settings: лимит размера и путь storage.
+
+    Returns:
+        (stored_name, size_bytes)
+
+    Raises:
+        PayloadTooLargeError: превышен MAX_UPLOAD_BYTES.
+        EmptyUploadError: размер 0.
+        StorageIOError: ошибка записи.
+    """
     cfg = settings or get_settings()
     ensure_storage_dir(settings=cfg)
     stored_name = build_stored_name(file_id=file_id, original_filename=upload_file.filename)
@@ -101,6 +124,7 @@ async def save_upload_stream(
 
 
 async def delete_stored(*, stored_name: str, settings: Settings | None = None) -> None:
+    """Удалить объект storage; ошибки логируются и не пробрасываются."""
     try:
         path = resolve_under_storage(stored_name=stored_name, settings=settings)
         if path.exists():
@@ -115,4 +139,5 @@ async def delete_stored(*, stored_name: str, settings: Settings | None = None) -
 
 
 def new_file_id() -> str:
+    """Сгенерировать UUID файла."""
     return str(uuid4())

@@ -1,5 +1,3 @@
-"""Backward-compatible re-exports."""
-
 from src.dto.alerts import AlertItem
 from src.dto.files import FileItem, FileUpdate
 

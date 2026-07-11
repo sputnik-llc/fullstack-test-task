@@ -1,9 +1,9 @@
-"""Background jobs: single pipeline task with retries."""
-
 from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Coroutine
+from typing import Any
 
 from celery.exceptions import MaxRetriesExceededError
 
@@ -15,7 +15,8 @@ from src.worker.app import celery_app
 logger = logging.getLogger(__name__)
 
 
-def _run_async(coro):
+def _run_async(coro: Coroutine[Any, Any, Any]) -> Any:
+    """Выполнить coroutine в отдельном event loop worker-процесса."""
     return asyncio.run(coro)
 
 
@@ -26,6 +27,16 @@ def _run_async(coro):
     default_retry_delay=5,
 )
 def process_uploaded_file(self, file_id: str) -> None:
+    """
+    Celery-задача единого pipeline обработки загруженного файла.
+
+    Args:
+        file_id: UUID файла в таблице files.
+
+    Notes:
+        При transient-ошибках — exponential backoff retry.
+        После исчерпания retries помечает файл failed и пишет critical alert.
+    """
     settings = get_settings()
 
     async def _body() -> None:
@@ -89,4 +100,5 @@ def process_uploaded_file(self, file_id: str) -> None:
 
 
 def enqueue_file_pipeline(*, file_id: str) -> None:
+    """Поставить process_uploaded_file в очередь Celery."""
     process_uploaded_file.delay(file_id)

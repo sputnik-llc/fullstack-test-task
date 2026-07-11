@@ -1,5 +1,3 @@
-"""Console logging configuration."""
-
 import logging
 import sys
 
@@ -7,6 +5,7 @@ from src.settings import get_settings
 
 
 def configure_logging() -> None:
+    """Настроить root logger на stdout, если handlers ещё не заданы."""
     settings = get_settings()
     level = getattr(logging, settings.log_level.upper(), logging.INFO)
     root = logging.getLogger()

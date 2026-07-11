@@ -1,5 +1,3 @@
-"""Pure scan rules matching baseline business logic."""
-
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,6 +9,8 @@ PDF_ALLOWED_MIME = {"application/pdf", "application/octet-stream"}
 
 @dataclass(frozen=True, slots=True)
 class ScanResult:
+    """Результат эвристической проверки файла."""
+
     scan_status: str
     scan_details: str
     requires_attention: bool
@@ -23,6 +23,18 @@ def evaluate_scan(
     size: int,
     size_threshold_bytes: int = SIZE_THRESHOLD_BYTES,
 ) -> ScanResult:
+    """
+    Применить baseline-правила проверки.
+
+    Args:
+        original_name: исходное имя файла (для extension).
+        mime_type: заявленный MIME.
+        size: размер в байтах.
+        size_threshold_bytes: порог «большого» файла (по умолчанию 10 MiB).
+
+    Returns:
+        ScanResult со статусом clean/suspicious.
+    """
     reasons: list[str] = []
     extension = Path(original_name).suffix.lower()
 

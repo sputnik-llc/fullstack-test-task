@@ -1,5 +1,3 @@
-"""Column projections aligned with response DTOs."""
-
 from src.entities.alert import Alert
 from src.entities.stored_file import StoredFile
 
@@ -17,6 +15,7 @@ FILE_ITEM_COLUMNS = (
     StoredFile.created_at,
     StoredFile.updated_at,
 )
+"""Колонки API FileItem (без stored_name)."""
 
 ALERT_ITEM_COLUMNS = (
     Alert.id,
@@ -25,6 +24,7 @@ ALERT_ITEM_COLUMNS = (
     Alert.message,
     Alert.created_at,
 )
+"""Колонки API AlertItem."""
 
 STORAGE_REF_COLUMNS = (
     StoredFile.id,
@@ -32,6 +32,7 @@ STORAGE_REF_COLUMNS = (
     StoredFile.original_name,
     StoredFile.mime_type,
 )
+"""Узкая проекция download/delete."""
 
 PIPELINE_COLUMNS = (
     StoredFile.id,
@@ -46,3 +47,4 @@ PIPELINE_COLUMNS = (
     StoredFile.metadata_json,
     StoredFile.requires_attention,
 )
+"""Проекция worker pipeline."""

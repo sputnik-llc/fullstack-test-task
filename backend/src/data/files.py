@@ -1,5 +1,3 @@
-"""File persistence with column projections."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -16,6 +14,8 @@ from src.entities.stored_file import StoredFile
 
 @dataclass(slots=True)
 class StorageRef:
+    """Узкая проекция для download/delete (включает stored_name)."""
+
     id: str
     stored_name: str
     original_name: str
@@ -24,6 +24,8 @@ class StorageRef:
 
 @dataclass(slots=True)
 class PipelineRow:
+    """Проекция полей, нужных worker pipeline."""
+
     id: str
     title: str
     original_name: str
@@ -55,6 +57,7 @@ def _row_to_file_item(row: Any) -> FileItem:
 
 
 async def list_file_items(*, session: AsyncSession) -> list[FileItem]:
+    """Список файлов: только колонки FileItem, order by created_at desc."""
     result = await session.execute(
         select(*FILE_ITEM_COLUMNS).order_by(StoredFile.created_at.desc())
     )
@@ -62,6 +65,7 @@ async def list_file_items(*, session: AsyncSession) -> list[FileItem]:
 
 
 async def get_file_item(*, session: AsyncSession, file_id: str) -> FileItem | None:
+    """Карточка файла по id (projection FileItem) или None."""
     result = await session.execute(
         select(*FILE_ITEM_COLUMNS).where(StoredFile.id == file_id)
     )
@@ -72,6 +76,7 @@ async def get_file_item(*, session: AsyncSession, file_id: str) -> FileItem | No
 
 
 async def get_storage_ref(*, session: AsyncSession, file_id: str) -> StorageRef | None:
+    """Ссылка на объект storage для download/delete."""
     result = await session.execute(
         select(*STORAGE_REF_COLUMNS).where(StoredFile.id == file_id)
     )
@@ -87,6 +92,7 @@ async def get_storage_ref(*, session: AsyncSession, file_id: str) -> StorageRef 
 
 
 async def get_pipeline_row(*, session: AsyncSession, file_id: str) -> PipelineRow | None:
+    """Строка pipeline-проекции для worker."""
     result = await session.execute(
         select(*PIPELINE_COLUMNS).where(StoredFile.id == file_id)
     )
@@ -118,6 +124,7 @@ async def insert_file(
     mime_type: str,
     size: int,
 ) -> FileItem:
+    """Вставить запись files со статусом uploaded и вернуть FileItem."""
     entity = StoredFile(
         id=file_id,
         title=title,
@@ -153,6 +160,7 @@ async def update_file_title(
     file_id: str,
     title: str,
 ) -> FileItem | None:
+    """Обновить title; вернуть FileItem или None если запись не найдена."""
     result = await session.execute(
         update(StoredFile)
         .where(StoredFile.id == file_id)
@@ -166,6 +174,7 @@ async def update_file_title(
 
 
 async def delete_file_row(*, session: AsyncSession, file_id: str) -> bool:
+    """Удалить строку files; True если была удалена хотя бы одна запись."""
     result = await session.execute(delete(StoredFile).where(StoredFile.id == file_id))
     return (result.rowcount or 0) > 0
 
@@ -176,6 +185,7 @@ async def update_pipeline_fields(
     file_id: str,
     **fields: Any,
 ) -> None:
+    """Частично обновить поля pipeline (scan/metadata/status)."""
     if not fields:
         return
     fields["updated_at"] = datetime.now(timezone.utc)
