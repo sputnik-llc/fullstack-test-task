@@ -20,9 +20,17 @@
 - Docker: healthchecks, ports, resource limits, shared storage volume
 - Подробности: [ARCHITECTURE.md](./ARCHITECTURE.md)
 
-**Запуск:**
+**Запуск (одной командой):**
 1. `docker compose -f docker-compose.dev.yml up --build`
-2. `docker exec -it backend alembic upgrade head`
+
+При старте backend entrypoint:
+- ждёт PostgreSQL и Redis;
+- накатывает `alembic upgrade head` (только API-контейнер, без гонки с worker);
+- поднимает uvicorn / celery.
+
+`restart: always` — контейнеры поднимаются снова при рестарте Docker Desktop (если стек уже был запущен).
+
+Ручной `docker exec … alembic upgrade head` **не нужен** (оставлен только для отладки).
 
 **Открыть фронт:** `http://localhost:3000/test`
 
@@ -42,3 +50,4 @@ uv run pytest
 - **В образ** копируется исходный код (`COPY`) — основной способ запуска.
 - В dev compose `./backend` **примонтирован** для hot-reload; это не «вынос логики наружу», а DX.
 - Бинарные загрузки — в volume `file-storage`, общий для API и worker.
+- Старт: wait DB/Redis → migrate → app (как в mail-manager / coffeestudio entrypoint).

@@ -1,7 +1,7 @@
 services:
   backend:
     build: ./backend
-    command: uvicorn src.app:app --host 0.0.0.0 --reload --port 8000
+    command: ["uvicorn", "src.app:app", "--host", "0.0.0.0", "--reload", "--port", "8000"]
     container_name: backend
     volumes:
       - ./backend:/backend
@@ -9,8 +9,11 @@ services:
     env_file: ".env.dev"
     environment:
       STORAGE_DIR: /backend/storage/files
+      POSTGRES_HOST: backend-db
       POSTGRES_PORT: "5432"
       PGPORT: "5432"
+      REDIS_HOST: backend-redis
+      REDIS_PORT: "6379"
     ports:
       - "8000:8000"
     depends_on:
@@ -18,7 +21,7 @@ services:
         condition: service_healthy
       backend-redis:
         condition: service_healthy
-    restart: unless-stopped
+    restart: always
     deploy:
       resources:
         limits:
@@ -40,8 +43,12 @@ services:
     env_file: ".env.dev"
     environment:
       STORAGE_DIR: /backend/storage/files
+      POSTGRES_HOST: backend-db
       POSTGRES_PORT: "5432"
       PGPORT: "5432"
+      REDIS_HOST: backend-redis
+      REDIS_PORT: "6379"
+      RUN_MIGRATIONS: "0"
     volumes:
       - ./backend:/backend
       - file-storage:/backend/storage/files
@@ -50,7 +57,9 @@ services:
         condition: service_healthy
       backend-redis:
         condition: service_healthy
-    restart: unless-stopped
+      backend:
+        condition: service_started
+    restart: always
     deploy:
       resources:
         limits:
@@ -84,7 +93,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
-    restart: unless-stopped
+    restart: always
     deploy:
       resources:
         limits:
@@ -103,7 +112,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-    restart: unless-stopped
+    restart: always
     deploy:
       resources:
         limits:
@@ -122,7 +131,7 @@ services:
       - "3000:3000"
     depends_on:
       - backend
-    restart: unless-stopped
+    restart: always
     deploy:
       resources:
         limits:

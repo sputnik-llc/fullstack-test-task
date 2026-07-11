@@ -74,8 +74,14 @@ app/page    composition only
 
 ```bash
 docker compose -f docker-compose.dev.yml up --build
-docker exec -it backend alembic upgrade head
 ```
+
+Startup (backend entrypoint, same idea as mail-manager / coffeestudio):
+1. Wait for Postgres + Redis (`nc`)
+2. `alembic upgrade head` (API container only)
+3. Start uvicorn / celery
+
+Containers use `restart: always` so Docker Desktop restarts the stack after reboot if it was running.
 
 UI: http://localhost:3000/test  
 API docs: http://localhost:8000/docs  
