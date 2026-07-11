@@ -11,3 +11,6 @@ wheels/
 .idea
 **/.DS_Store
 backend/storage/*
+
+# Local secrets — use .env.dev.example as the template
+.env.dev

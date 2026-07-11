@@ -11,6 +11,7 @@ MVP файлообменника: загрузка файлов → провер
 
 ## Запуск
 ```bash
+cp .env.dev.example .env.dev   # локальные переменные окружения
 docker compose -f docker-compose.dev.yml up
 docker exec -it backend alembic upgrade head
 ```
