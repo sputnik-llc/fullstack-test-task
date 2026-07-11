@@ -1,13 +1,24 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from src.api import alerts, files
+from src.api import alerts, files, health
+from src.core.database import engine
 from src.exceptions import EmptyFile, FileNotFound, StoredFileMissing
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Dispose the engine's connection pool on shutdown."""
+    yield
+    await engine.dispose()
+
+
 def create_app() -> FastAPI:
-    app = FastAPI()
+    app = FastAPI(lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
@@ -21,6 +32,7 @@ def create_app() -> FastAPI:
     _register_exception_handlers(app)
     app.include_router(files.router)
     app.include_router(alerts.router)
+    app.include_router(health.router)
     return app
 
 
