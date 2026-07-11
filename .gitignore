@@ -5,9 +5,19 @@ build/
 dist/
 wheels/
 *.egg-info
+.pytest_cache/
 
 # Virtual environments
 .venv
 .idea
 **/.DS_Store
 backend/storage/*
+!backend/storage/.gitkeep
+
+# Local helpers
+_write_batch*.py
+uv.lock.bak
+
+# Local docker diagnostics (never commit)
+.docker_*.txt
+.docker_*.log
