@@ -5,10 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.models import Alert, StoredFile
 from src.repositories.alert import AlertRepository
 from src.repositories.file import FileRepository
+from src.services.scan_rules import evaluate_scan
 from src.storage import FileStorage
-
-SUSPICIOUS_EXTENSIONS = {".exe", ".bat", ".cmd", ".sh", ".js"}
-MAX_SIZE_BYTES = 10 * 1024 * 1024
 
 
 class ProcessingService:
@@ -41,24 +39,12 @@ class ProcessingService:
 
     def _scan(self, file_item: StoredFile) -> None:
         file_item.processing_status = "processing"
-        reasons: list[str] = []
-        extension = Path(file_item.original_name).suffix.lower()
-
-        if extension in SUSPICIOUS_EXTENSIONS:
-            reasons.append(f"suspicious extension {extension}")
-
-        if file_item.size > MAX_SIZE_BYTES:
-            reasons.append("file is larger than 10 MB")
-
-        if extension == ".pdf" and file_item.mime_type not in {
-            "application/pdf",
-            "application/octet-stream",
-        }:
-            reasons.append("pdf extension does not match mime type")
-
-        file_item.scan_status = "suspicious" if reasons else "clean"
-        file_item.scan_details = ", ".join(reasons) if reasons else "no threats found"
-        file_item.requires_attention = bool(reasons)
+        status, details, attention = evaluate_scan(
+            file_item.original_name, file_item.size, file_item.mime_type
+        )
+        file_item.scan_status = status
+        file_item.scan_details = details
+        file_item.requires_attention = attention
 
     async def _extract_metadata(self, file_item: StoredFile) -> None:
         if not await self._storage.exists(file_item.stored_name):
