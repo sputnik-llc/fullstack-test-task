@@ -18,7 +18,9 @@ def test_suspicious_extension():
 
 
 def test_large_file():
-    status, details, attention = evaluate_scan("big.bin", 10 * 1024 * 1024 + 1, "application/octet-stream")
+    status, details, attention = evaluate_scan(
+        "big.bin", 10 * 1024 * 1024 + 1, "application/octet-stream"
+    )
     assert status == "suspicious"
     assert details == "file is larger than 10 MB"
     assert attention is True
@@ -35,6 +37,8 @@ def test_pdf_matching_mime_is_clean():
 
 
 def test_multiple_reasons_joined():
-    status, details, _ = evaluate_scan("script.exe", 10 * 1024 * 1024 + 1, "application/octet-stream")
+    status, details, _ = evaluate_scan(
+        "script.exe", 10 * 1024 * 1024 + 1, "application/octet-stream"
+    )
     assert status == "suspicious"
     assert details == "suspicious extension .exe, file is larger than 10 MB"

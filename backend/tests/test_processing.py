@@ -28,8 +28,12 @@ async def _alerts_for(session, file_id):
 
 async def test_clean_text_file(session, storage):
     file_item = await _make_file(
-        session, storage,
-        stored_name="a.txt", content=b"l1\nl2\nl3\n", mime="text/plain", original="note.txt",
+        session,
+        storage,
+        stored_name="a.txt",
+        content=b"l1\nl2\nl3\n",
+        mime="text/plain",
+        original="note.txt",
     )
 
     await ProcessingService(session, storage).process(file_item.id)
@@ -50,8 +54,12 @@ async def test_clean_text_file(session, storage):
 
 async def test_suspicious_extension(session, storage):
     file_item = await _make_file(
-        session, storage,
-        stored_name="b.exe", content=b"MZ", mime="application/octet-stream", original="virus.exe",
+        session,
+        storage,
+        stored_name="b.exe",
+        content=b"MZ",
+        mime="application/octet-stream",
+        original="virus.exe",
     )
 
     await ProcessingService(session, storage).process(file_item.id)
@@ -68,9 +76,13 @@ async def test_suspicious_extension(session, storage):
 
 async def test_large_file_flagged(session, storage):
     file_item = await _make_file(
-        session, storage,
-        stored_name="c.bin", content=b"x", mime="application/octet-stream",
-        original="big.bin", size=10 * 1024 * 1024 + 1,
+        session,
+        storage,
+        stored_name="c.bin",
+        content=b"x",
+        mime="application/octet-stream",
+        original="big.bin",
+        size=10 * 1024 * 1024 + 1,
     )
 
     await ProcessingService(session, storage).process(file_item.id)
@@ -83,8 +95,12 @@ async def test_large_file_flagged(session, storage):
 async def test_pdf_page_count(session, storage):
     content = b"%PDF-1.4\n/Type /Page\n/Type /Page\n/Type /Page\n"
     file_item = await _make_file(
-        session, storage,
-        stored_name="d.pdf", content=content, mime="application/pdf", original="doc.pdf",
+        session,
+        storage,
+        stored_name="d.pdf",
+        content=content,
+        mime="application/pdf",
+        original="doc.pdf",
     )
 
     await ProcessingService(session, storage).process(file_item.id)
@@ -96,8 +112,12 @@ async def test_pdf_page_count(session, storage):
 
 async def test_pdf_mime_mismatch(session, storage):
     file_item = await _make_file(
-        session, storage,
-        stored_name="e.pdf", content=b"x", mime="text/plain", original="fake.pdf",
+        session,
+        storage,
+        stored_name="e.pdf",
+        content=b"x",
+        mime="text/plain",
+        original="fake.pdf",
     )
 
     await ProcessingService(session, storage).process(file_item.id)

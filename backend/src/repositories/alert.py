@@ -11,9 +11,7 @@ class AlertRepository:
         self._session = session
 
     async def list_ordered(self) -> list[Alert]:
-        result = await self._session.execute(
-            select(Alert).order_by(Alert.created_at.desc())
-        )
+        result = await self._session.execute(select(Alert).order_by(Alert.created_at.desc()))
         return list(result.scalars().all())
 
     def add(self, alert: Alert) -> None:
