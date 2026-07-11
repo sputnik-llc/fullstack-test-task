@@ -26,6 +26,9 @@ docker exec -it backend alembic upgrade head
   объединён в одну (1 обращение к брокеру / 1 сессия / 1 выборка записи вместо трёх).
 - **БД:** индексы под сортировки и внешний ключ; `ON DELETE CASCADE` для алертов.
 - **Фронтенд:** монолитный `page.tsx` разнесён на слои (types / api / hooks / components / utils).
+- **Надёжность и оснастка:** жизненный цикл БД (`lifespan` + `engine.dispose()`),
+  health-эндпоинт `GET /health`, линтер и форматтер `ruff`, тесты фронтенда (Vitest),
+  CI (GitHub Actions) и pre-commit.
 
 ### Осознанное изменение поведения
 `DELETE /files/{id}` для обработанного файла раньше падал с **500** (FK без каскада) — теперь
@@ -46,12 +49,23 @@ backend/src/
 └── app.py         # create_app()
 ```
 
-## Тесты
-Тесты (pytest + httpx ASGI) покрывают конвейер обработки и контракт API. Нужен запущенный
-Postgres (порт проброшен на `localhost:5433`); тесты используют отдельную БД `test_pytest`.
+## Тесты и линтинг
 
+**Бэкенд** (pytest + httpx ASGI) — конвейер обработки, scan-правила и контракт API.
+Нужен запущенный Postgres (порт проброшен на `localhost:5433`); тесты используют
+отдельную БД `test_pytest`.
 ```bash
 cd backend
 uv sync --group dev
-POSTGRES_HOST=localhost uv run pytest
+uv run ruff check src tests          # линтер
+POSTGRES_HOST=localhost uv run pytest # тесты
 ```
+
+**Фронтенд** (Vitest) — форматтеры и маппинг статусов:
+```bash
+cd frontend
+npm install
+npm test
+```
+
+CI прогоняет линт и оба набора тестов на каждый push/PR (`.github/workflows/ci.yml`).
