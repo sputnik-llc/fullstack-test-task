@@ -10,11 +10,35 @@
 2. (Дополнительно) На бэкенде есть возможность неочевидной оптимизации - выполните ее;
 3. (Дополнительно) Разбейте логику фронтенда на слои;
 
+## Что сделано в этой ветке
+
+- Backend разбит на слои: `api` / `use_cases` / `data` / `entities` / `storage` / `scan` / `worker`
+- Неочевидная оптимизация: 3 Celery-задачи → 1 pipeline job
+- Stream upload, лимит размера, cleanup partial, информативные логи, retries
+- Projection-запросы (API не читает `stored_name`), индексы, CASCADE delete
+- Frontend: types / api / hooks / components
+- Docker: healthchecks, ports, resource limits, shared storage volume
+- Подробности: [ARCHITECTURE.md](./ARCHITECTURE.md)
+
 **Запуск:**
-1. ```docker compose -f docker-compose.dev.yml up```
-2. ```docker exec -it backend alembic upgrade head```
+1. `docker compose -f docker-compose.dev.yml up --build`
+2. `docker exec -it backend alembic upgrade head`
 
+**Открыть фронт:** `http://localhost:3000/test`
 
-**Открыть фронт:** ```http://localhost:3000/test``` 
+**Открыть бэк:** `http://localhost:8000/docs`
 
-**Открыть бэк:** ```http://localhost:8000/docs```
+**Health:** `http://localhost:8000/health`
+
+**Тесты backend (локально):**
+```bash
+cd backend
+uv sync --extra dev
+uv run pytest
+```
+
+### Docker: код в контейнере или снаружи?
+
+- **В образ** копируется исходный код (`COPY`) — основной способ запуска.
+- В dev compose `./backend` **примонтирован** для hot-reload; это не «вынос логики наружу», а DX.
+- Бинарные загрузки — в volume `file-storage`, общий для API и worker.

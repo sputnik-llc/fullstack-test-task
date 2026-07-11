@@ -5,34 +5,113 @@ services:
     container_name: backend
     volumes:
       - ./backend:/backend
+      - file-storage:/backend/storage/files
     env_file: ".env.dev"
+    environment:
+      STORAGE_DIR: /backend/storage/files
+      POSTGRES_PORT: "5432"
+      PGPORT: "5432"
     ports:
       - "8000:8000"
     depends_on:
-      - backend-db
+      backend-db:
+        condition: service_healthy
+      backend-redis:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: ${BACKEND_MEM_LIMIT:-768M}
+          cpus: "${BACKEND_CPU_LIMIT:-1.0}"
+        reservations:
+          memory: 256M
+          cpus: "0.25"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   backend-worker:
     build: ./backend
-    command: [ 'celery', '-A', 'src.tasks.celery_app', 'worker', '-l', 'info' ]
+    command: ["celery", "-A", "src.worker.app.celery_app", "worker", "-l", "info", "-c", "1"]
     container_name: backend-worker
     env_file: ".env.dev"
+    environment:
+      STORAGE_DIR: /backend/storage/files
+      POSTGRES_PORT: "5432"
+      PGPORT: "5432"
     volumes:
       - ./backend:/backend
+      - file-storage:/backend/storage/files
     depends_on:
-      - backend-db
+      backend-db:
+        condition: service_healthy
+      backend-redis:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: ${WORKER_MEM_LIMIT:-768M}
+          cpus: "${WORKER_CPU_LIMIT:-1.0}"
+        reservations:
+          memory: 256M
+          cpus: "0.25"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   backend-db:
-    image: postgres:latest
+    image: postgres:16-alpine
     container_name: backend-db
     ports:
-      - "5433:5433"
+      - "127.0.0.1:5433:5432"
     env_file: ".env.dev"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-test}
+      PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
-      - backend-db-volume:/var/lib/postgresql
+      - backend-db-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: ${POSTGRES_MEM_LIMIT:-512M}
+          cpus: "${POSTGRES_CPU_LIMIT:-1.0}"
+        reservations:
+          memory: 128M
+          cpus: "0.25"
 
   backend-redis:
-    image: redis:latest
+    image: redis:7-alpine
     container_name: backend-redis
+    command: ["redis-server", "--save", "", "--loglevel", "warning"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: ${REDIS_MEM_LIMIT:-128M}
+          cpus: "${REDIS_CPU_LIMIT:-0.5}"
+        reservations:
+          memory: 32M
+          cpus: "0.1"
 
   frontend:
     build:
@@ -41,6 +120,23 @@ services:
     container_name: frontend
     ports:
       - "3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: ${FRONTEND_MEM_LIMIT:-512M}
+          cpus: "${FRONTEND_CPU_LIMIT:-0.75}"
+        reservations:
+          memory: 128M
+          cpus: "0.15"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   backend-db-volume:
+  file-storage:
