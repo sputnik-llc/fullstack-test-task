@@ -11,3 +11,6 @@ wheels/
 .idea
 **/.DS_Store
 backend/storage/*
+.env
+.env.dev
+.env.production

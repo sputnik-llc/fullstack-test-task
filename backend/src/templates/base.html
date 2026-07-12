@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f4f4f4; }
+        .container { max-width: 600px; margin: 20px auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .header { background: #2d3436; color: #ffffff; padding: 20px; text-align: center; font-size: 24px; font-weight: bold; }
+        .content { padding: 30px; }
+        .footer { background: #f9f9f9; color: #999; padding: 15px; text-align: center; font-size: 12px; }
+        .btn { display: inline-block; padding: 12px 24px; background-color: #0984e3; color: #fff !important; text-decoration: none; border-radius: 5px; font-weight: bold; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">Alert</div>
+        <div class="content">
+            {% block content %}{% endblock %}
+        </div>
+        <div class="footer">
+            &copy; Это автоматическое сообщение, отвечать на него не нужно.
+        </div>
+    </div>
+</body>
+</html>
