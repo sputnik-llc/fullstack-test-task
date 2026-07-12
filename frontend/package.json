@@ -2,7 +2,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build"
+    "build": "next build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
@@ -13,6 +15,7 @@
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
+    "prettier": "^3.9.5",
     "typescript": "^5.4.0"
   }
 }
