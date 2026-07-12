@@ -3,14 +3,59 @@ name = "backend"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.13.2"
 dependencies = [
+    "aioboto3>=15.5.0",
     "alembic>=1.18.4",
     "asyncpg>=0.30.0",
     "celery[redis]>=5.6.3",
     "fastapi>=0.135.3",
+    "fastapi-filter>=3.0.0",
+    "fastapi-mail>=1.6.5",
+    "loguru>=0.7.3",
+    "minio>=7.2.20",
+    "psycopg2-binary>=2.9.12",
     "pydantic>=2.12.5",
+    "pydantic-settings>=2.14.2",
+    "pypdf>=6.14.2",
     "python-multipart>=0.0.20",
+    "ruff>=0.15.21",
     "sqlalchemy>=2.0.48",
+    "taskiq>=0.12.4",
+    "taskiq-redis>=1.1.2",
     "uvicorn>=0.42.0",
 ]
+
+[tool.ruff]
+line-length = 79
+target-version = "py313"
+extend-include = ["src"]
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "B",
+    "UP",
+    "SIM"
+]
+
+[tool.ruff.lint.isort]
+force-single-line = true
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ty]
+
+[tool.ty.src]
+include = ["src"]
+
+
+[tool.ty.terminal]
+error-on-warning = true
+output-format = "concise"
+
+[tool.ty.environment]
+python-version = "3.13"
