@@ -30,7 +30,7 @@ class ProcessingService:
         file_item.processing_status = "processing"
 
         try:
-            stored_path = self.storage.get_path(file_item.stored_name)
+            await self.storage.get_path(file_item.stored_name)
         except FileNotFoundError:
             file_item.processing_status = "failed"
             file_item.scan_status = file_item.scan_status or "failed"
@@ -47,13 +47,13 @@ class ProcessingService:
         file_item.scan_status = result.status
         file_item.scan_details = result.details
         file_item.requires_attention = result.requires_attention
-        file_item.metadata_json = self._extract_metadata(file_item, stored_path)
+        file_item.metadata_json = await self._extract_metadata(file_item)
         file_item.processing_status = "processed"
 
         await self._create_alert_if_absent(file_item)
         await self.session.commit()
 
-    def _extract_metadata(self, file_item: StoredFile, stored_path: Path) -> dict:
+    async def _extract_metadata(self, file_item: StoredFile) -> dict:
         metadata = {
             "extension": Path(file_item.original_name).suffix.lower(),
             "size_bytes": file_item.size,
@@ -61,11 +61,11 @@ class ProcessingService:
         }
 
         if file_item.mime_type.startswith("text/"):
-            content = stored_path.read_text(encoding="utf-8", errors="ignore")
+            content = await self.storage.read_text(file_item.stored_name)
             metadata["line_count"] = len(content.splitlines())
             metadata["char_count"] = len(content)
         elif file_item.mime_type == "application/pdf":
-            content = stored_path.read_bytes()
+            content = await self.storage.read_bytes(file_item.stored_name)
             metadata["approx_page_count"] = max(content.count(b"/Type /Page"), 1)
 
         return metadata
