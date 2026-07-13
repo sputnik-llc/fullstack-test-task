@@ -3,7 +3,7 @@ from pathlib import Path
 
 from sqlalchemy import URL
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_STORAGE_DIR = BASE_DIR / "storage" / "files"
 
 
@@ -29,4 +29,7 @@ def get_db_url() -> URL:
 
 STORAGE_DIR = Path(os.environ.get("STORAGE_DIR", str(DEFAULT_STORAGE_DIR)))
 
-REDIS_URL = os.environ.get("REDIS_URL", "redis://backend-redis:6379/0")
+CELERY_BROKER_URL = os.environ.get(
+    "CELERY_BROKER_URL",
+    os.environ.get("REDIS_URL", "redis://backend-redis:6379/0"),
+)
