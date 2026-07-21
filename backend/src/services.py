@@ -110,3 +110,85 @@ class AlertService:
         await self._session.commit()
         await self._session.refresh(alert)
         return alert
+
+
+class ProcessingService:
+    def __init__(
+        self,
+        session: AsyncSession,
+        files: FileRepository,
+        storage: StorageService,
+        alerts: AlertService,
+    ) -> None:
+        self._session = session
+        self._files = files
+        self._storage = storage
+        self._alerts = alerts
+
+    async def scan(self, file_id: str) -> bool:
+        file = await self._files.get(file_id)
+        if file is None:
+            return False
+
+        file.processing_status = "processing"
+        reasons: list[str] = []
+        extension = Path(file.original_name).suffix.lower()
+
+        if extension in {".exe", ".bat", ".cmd", ".sh", ".js"}:
+            reasons.append(f"suspicious extension {extension}")
+
+        if file.size > 10 * 1024 * 1024:
+            reasons.append("file is larger than 10 MB")
+
+        if extension == ".pdf" and file.mime_type not in {"application/pdf", "application/octet-stream"}:
+            reasons.append("pdf extension does not match mime type")
+
+        file.scan_status = "suspicious" if reasons else "clean"
+        file.scan_details = ", ".join(reasons) if reasons else "no threats found"
+        file.requires_attention = bool(reasons)
+        await self._session.commit()
+        return True
+
+    async def extract_metadata(self, file_id: str) -> bool:
+        file = await self._files.get(file_id)
+        if file is None:
+            return False
+
+        stored_path = self._storage.resolve(file.stored_name)
+        if not stored_path.exists():
+            file.processing_status = "failed"
+            file.scan_status = file.scan_status or "failed"
+            file.scan_details = "stored file not found during metadata extraction"
+            await self._session.commit()
+            return True
+
+        metadata = {
+            "extension": Path(file.original_name).suffix.lower(),
+            "size_bytes": file.size,
+            "mime_type": file.mime_type,
+        }
+
+        if file.mime_type.startswith("text/"):
+            content = stored_path.read_text(encoding="utf-8", errors="ignore")
+            metadata["line_count"] = len(content.splitlines())
+            metadata["char_count"] = len(content)
+        elif file.mime_type == "application/pdf":
+            content = stored_path.read_bytes()
+            metadata["approx_page_count"] = max(content.count(b"/Type /Page"), 1)
+
+        file.metadata_json = metadata
+        file.processing_status = "processed"
+        await self._session.commit()
+        return True
+
+    async def send_alert(self, file_id: str) -> None:
+        file = await self._files.get(file_id)
+        if file is None:
+            return
+
+        if file.processing_status == "failed":
+            await self._alerts.create(file_id, "critical", "File processing failed")
+        elif file.requires_attention:
+            await self._alerts.create(file_id, "warning", f"File requires attention: {file.scan_details}")
+        else:
+            await self._alerts.create(file_id, "info", "File processed successfully")
