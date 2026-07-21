@@ -1,4 +1,5 @@
 import mimetypes
+import shutil
 from pathlib import Path
 from uuid import uuid4
 
@@ -17,6 +18,12 @@ class StorageService:
 
     def save(self, stored_name: str, content: bytes) -> None:
         (self._storage_dir / stored_name).write_bytes(content)
+
+    def save_stream(self, stored_name: str, upload_file: UploadFile) -> int:
+        dest = self._storage_dir / stored_name
+        with dest.open("wb") as out:
+            shutil.copyfileobj(upload_file.file, out)
+        return dest.stat().st_size
 
     def resolve(self, stored_name: str) -> Path:
         return self._storage_dir / stored_name
@@ -48,14 +55,13 @@ class FileService:
         return file
 
     async def create(self, title: str, upload_file: UploadFile) -> StoredFile:
-        content = await upload_file.read()
-        if not content:
-            raise EmptyFileUpload()
-
         file_id = str(uuid4())
         suffix = Path(upload_file.filename or "").suffix
         stored_name = f"{file_id}{suffix}"
-        self._storage.save(stored_name, content)
+        size = self._storage.save_stream(stored_name, upload_file)
+        if size == 0:
+            self._storage.delete(stored_name)
+            raise EmptyFileUpload()
 
         file = StoredFile(
             id=file_id,
@@ -67,7 +73,7 @@ class FileService:
                 or mimetypes.guess_type(stored_name)[0]
                 or "application/octet-stream"
             ),
-            size=len(content),
+            size=size,
             processing_status="uploaded",
         )
         self._files.add(file)
