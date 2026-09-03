@@ -16,7 +16,7 @@ STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 DB_URL = (
     f"postgresql+asyncpg://{os.environ.get('POSTGRES_USER')}:"
     f"{os.environ.get('POSTGRES_PASSWORD')}@{os.environ.get('POSTGRES_HOST')}:"
-    f"{os.environ.get('PGPORT')}/{os.environ.get('POSTGRES_DB')}"
+    f"{os.environ.get('PGPORT', '5432')}/{os.environ.get('POSTGRES_DB')}"
 )
 engine = create_async_engine(DB_URL)
 async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
@@ -85,11 +85,13 @@ async def delete_file(file_id: str) -> None:
         file_item = await session.get(StoredFile, file_id)
         if not file_item:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
-        stored_path = STORAGE_DIR / file_item.stored_name
-        if stored_path.exists():
-            stored_path.unlink()
+        stored_name = file_item.stored_name
         await session.delete(file_item)
         await session.commit()
+
+    stored_path = STORAGE_DIR / stored_name
+    if stored_path.exists():
+        stored_path.unlink()
 
 
 async def get_file_path(file_id: str) -> tuple[StoredFile, Path]:

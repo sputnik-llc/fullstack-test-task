@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 from pathlib import Path
 from celery import Celery
@@ -6,6 +7,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from src.models import Alert, StoredFile
 from src.service import STORAGE_DIR, DB_URL
 
+logger = logging.getLogger(__name__)
 REDIS_URL = os.environ.get("REDIS_URL", "redis://backend-redis:6379/0")
 _worker_loop: asyncio.AbstractEventLoop | None = None
 
@@ -107,16 +109,28 @@ async def _send_file_alert(file_id: str) -> None:
         await session.commit()
 
 
-@celery_app.task
+@celery_app.task(autoretry_for=(Exception,), max_retries=3, retry_backoff=True)
 def scan_file_for_threats(file_id: str) -> None:
-    run_in_worker_loop(_scan_file_for_threats(file_id))
+    try:
+        run_in_worker_loop(_scan_file_for_threats(file_id))
+    except Exception:
+        logger.exception("Failed to scan file %s", file_id)
+        raise
 
 
-@celery_app.task
+@celery_app.task(autoretry_for=(Exception,), max_retries=3, retry_backoff=True)
 def extract_file_metadata(file_id: str) -> None:
-    run_in_worker_loop(_extract_file_metadata(file_id))
+    try:
+        run_in_worker_loop(_extract_file_metadata(file_id))
+    except Exception:
+        logger.exception("Failed to extract metadata for file %s", file_id)
+        raise
 
 
-@celery_app.task
+@celery_app.task(autoretry_for=(Exception,), max_retries=3, retry_backoff=True)
 def send_file_alert(file_id: str) -> None:
-    run_in_worker_loop(_send_file_alert(file_id))
+    try:
+        run_in_worker_loop(_send_file_alert(file_id))
+    except Exception:
+        logger.exception("Failed to send alert for file %s", file_id)
+        raise
