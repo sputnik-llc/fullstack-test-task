@@ -1,83 +1,63 @@
-# With Docker
+# Фронтенд
 
-This examples shows how to use Docker with Next.js based on the [deployment documentation](https://nextjs.org/docs/deployment#docker-image). Additionally, it contains instructions for deploying to Google Cloud Run. However, you can use any container-based deployment host.
+Дашборд файлообменника на Next.js (App Router).
 
-## How to use
+## Слои
 
-Execute [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app) with [npm](https://docs.npmjs.com/cli/init), [Yarn](https://yarnpkg.com/lang/en/docs/cli/create/), [pnpm](https://pnpm.io) or [bun](https://bun.sh/docs/cli/bun-create) to bootstrap the example:
+Раньше это был один `page.tsx` на 400 строк, в котором лежали типы,
+форматирование, маппинг статусов в цвета, вызовы `fetch`, обработка ошибок и
+разметка. Теперь всё разбито по [Feature-Sliced Design](https://feature-sliced.design),
+и импорты идут строго **вниз**:
+
+```
+app/       роутинг Next.js и корневой layout — больше ничего
+  ↓
+views/     целый экран: files-dashboard (поток данных в model/, вёрстка в ui/)
+  ↓
+widgets/   самодостаточные блоки: file-table, alert-table
+  ↓
+features/  пользовательское действие со своим состоянием: upload-file
+  ↓
+entities/  бизнес-объект: file, alert — его тип, его вызовы API, его правила отображения
+  ↓
+shared/    переиспользуемое и не знающее о домене: HTTP-клиент, конфиг, форматтеры, UI-примитивы
+```
+
+| Слайс | Зона ответственности |
+| --- | --- |
+| `shared/config/env.ts` | origin API из `NEXT_PUBLIC_API_URL` вместо зашитого в страницу `http://localhost:8000` |
+| `shared/api/http.ts` | единственный модуль, который знает, как этот API сообщает об ошибках: проверяет `response.ok`, читает `detail`, бросает `ApiError` |
+| `shared/lib/format.ts` | `formatDate`, `formatSize` |
+| `shared/ui/` | `DataTable`, `SectionCard`, `AsyncSection`, `StatusBadge` — разметка таблиц, карточек и спиннеров, дублировавшаяся между двумя таблицами |
+| `entities/file`, `entities/alert` | типы, вызовы эндпоинтов и маппинг статуса в вариант бейджа |
+| `features/upload-file` | `useUploadFile` держит состояние формы и сценарий отправки, `UploadFileModal` его рисует |
+| `views/files-dashboard` | `useFilesDashboard` держит загрузку, ошибки и обновление, `FilesDashboard` — только вёрстка |
+
+`@/*` указывает на `src/*` (см. `tsconfig.json`).
+
+## Что изменилось помимо разбиения
+
+- `strict: true` в `tsconfig.json` (было `false`), плюс `noUncheckedIndexedAccess`
+  и `noUnusedLocals`.
+- Сборка Docker была сломана: она копировала `/app/.env.production` — файл,
+  которого нет в репозитории, — поэтому `docker compose build frontend` падал.
+- `next: "latest"` и остальные плавающие диапазоны зафиксированы по версиям из
+  `package-lock.json`, чтобы сборка была воспроизводимой.
+- Иконка ссылалась на `/public/favicon.ico` — такого пути не существует. Next
+  раздаёт `public/favicon.ico` сам, теперь так и происходит.
+- Ошибки формы загрузки показываются внутри модалки, а не за ней.
+- Обработка идёт в фоновом воркере, поэтому только что загруженный файл в момент
+  ответа ещё имеет статус `uploaded`. Дашборд теперь тихо опрашивает бэкенд
+  (раз в 2 с), пока есть незавершённые файлы, и перестаёт, когда всё
+  обработано, — вместо того чтобы оставлять пользователя жать *Обновить*.
+
+## Разработка
 
 ```bash
-npx create-next-app --example with-docker nextjs-docker
+npm install
+npm run dev        # http://localhost:3000/test
+npm run typecheck
+npm run build
 ```
 
-```bash
-yarn create next-app --example with-docker nextjs-docker
-```
-
-```bash
-pnpm create next-app --example with-docker nextjs-docker
-```
-
-```bash
-bun create next-app --example with-docker nextjs-docker
-```
-
-## Using Docker
-
-1. [Install Docker](https://docs.docker.com/get-docker/) on your machine.
-1. Build your container: 
-    ```bash
-    # For npm, pnpm or yarn
-    docker build -t nextjs-docker .
-    
-    # For bun
-    docker build -f Dockerfile.bun -t nextjs-docker .
-    ```
-1. Run your container: `docker run -p 3000:3000 nextjs-docker`.
-
-You can view your images created with `docker images`.
-
-### In existing projects
-
-To add Docker support, copy [`Dockerfile`](https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile) to the project root. If using Bun, copy [`Dockerfile.bun`](https://github.com/vercel/next.js/blob/canary/examples/with-docker/Dockerfile.bun) instead. Then add the following to next.config.js:
-
-```js
-// next.config.js
-module.exports = {
-  // ... rest of the configuration.
-  output: "standalone",
-};
-```
-
-This will build the project as a standalone app inside the Docker image.
-
-## Deploying to Google Cloud Run
-
-1. Install the [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) so you can use `gcloud` on the command line.
-1. Run `gcloud auth login` to log in to your account.
-1. [Create a new project](https://cloud.google.com/run/docs/quickstarts/build-and-deploy) in Google Cloud Run (e.g. `nextjs-docker`). Ensure billing is turned on.
-1. Build your container image using Cloud Build: `gcloud builds submit --tag gcr.io/PROJECT-ID/helloworld --project PROJECT-ID`. This will also enable Cloud Build for your project.
-1. Deploy to Cloud Run: `gcloud run deploy --image gcr.io/PROJECT-ID/helloworld --project PROJECT-ID --platform managed --allow-unauthenticated`. Choose a region of your choice.
-
-   - You will be prompted for the service name: press Enter to accept the default name, `helloworld`.
-   - You will be prompted for [region](https://cloud.google.com/run/docs/quickstarts/build-and-deploy#follow-cloud-run): select the region of your choice, for example `us-central1`.
-
-## Running Locally
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-bun run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
-
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
-
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+Нужен Node 20.9+ (Next 16).
