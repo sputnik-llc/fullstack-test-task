@@ -11,6 +11,12 @@ const alertBadgeVariants = {
   info: "success",
 } satisfies Record<AlertLevel, BadgeVariant>;
 
+const alertLevelLabels = {
+  critical: "Критический",
+  warning: "Предупреждение",
+  info: "Информация",
+} satisfies Record<AlertLevel, string>;
+
 
 function getAlertBadgeVariant(level: string): BadgeVariant {
   return Object.prototype.hasOwnProperty.call(alertBadgeVariants, level)
@@ -20,5 +26,8 @@ function getAlertBadgeVariant(level: string): BadgeVariant {
 
 
 export function AlertLevelBadge({ level }: { level: AlertLevel }) {
-  return <Badge bg={getAlertBadgeVariant(level)}>{level}</Badge>;
+  const label = Object.prototype.hasOwnProperty.call(alertLevelLabels, level)
+    ? alertLevelLabels[level]
+    : level;
+  return <Badge bg={getAlertBadgeVariant(level)}>{label}</Badge>;
 }
