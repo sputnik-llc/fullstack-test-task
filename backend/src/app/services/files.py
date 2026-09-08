@@ -34,18 +34,17 @@ async def create_file(title: str, upload_file: UploadFile) -> StoredFile:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty")
 
     file_id = str(uuid4())
+    content_hash = sha256(content).hexdigest()
     suffix = Path(upload_file.filename or "").suffix
-    stored_name = f"{file_id}{suffix}"
-    stored_path = STORAGE_DIR / stored_name
+    stored_path = STORAGE_DIR / content_hash
     statement = (
         insert(StoredFile)
         .values(
             id=file_id,
             title=title,
-            original_name=upload_file.filename or stored_name,
-            stored_name=stored_name,
-            content_hash=sha256(content).hexdigest(),
-            mime_type=upload_file.content_type or mimetypes.guess_type(stored_name)[0] or "application/octet-stream",
+            original_name=upload_file.filename or file_id,
+            content_hash=content_hash,
+            mime_type=upload_file.content_type or mimetypes.guess_type(f"{file_id}{suffix}")[0] or "application/octet-stream",
             size=len(content),
             processing_status="uploaded",
         )
@@ -87,7 +86,7 @@ async def delete_file(file_id: str) -> None:
         file_item = await session.get(StoredFile, file_id)
         if not file_item:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
-        stored_path = STORAGE_DIR / file_item.stored_name
+        stored_path = STORAGE_DIR / file_item.content_hash
         if stored_path.exists():
             stored_path.unlink()
         await session.delete(file_item)
@@ -96,7 +95,7 @@ async def delete_file(file_id: str) -> None:
 
 async def get_file_path(file_id: str) -> tuple[StoredFile, Path]:
     file_item = await get_file(file_id)
-    stored_path = STORAGE_DIR / file_item.stored_name
+    stored_path = STORAGE_DIR / file_item.content_hash
     if not stored_path.exists():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
     return file_item, stored_path
