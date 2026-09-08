@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from app.db.models import Alert
 from app.db.session import async_session_maker
@@ -11,10 +12,15 @@ async def list_alerts() -> list[Alert]:
         return list(result.scalars().all())
 
 
-async def create_alert(file_id: str, level: AlertLevel, message: str) -> Alert:
-    alert = Alert(file_id=file_id, level=level, message=message)
+async def create_alert(file_id: str, level: AlertLevel, message: str) -> Alert | None:
+    statement = (
+        insert(Alert)
+        .values(file_id=file_id, level=level, message=message)
+        .on_conflict_do_nothing(constraint="uq_alert_file_level_message")
+        .returning(Alert)
+    )
     async with async_session_maker() as session:
-        session.add(alert)
+        result = await session.execute(statement)
+        alert = result.scalar_one_or_none()
         await session.commit()
-        await session.refresh(alert)
         return alert

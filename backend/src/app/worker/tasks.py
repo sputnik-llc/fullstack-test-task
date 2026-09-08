@@ -8,6 +8,7 @@ from app.domain.scan import MAX_FILE_SIZE_BYTES, SUSPICIOUS_EXTENSIONS, ScanReas
 from app.config import STORAGE_DIR, DB_URL
 from app.services.alerts import create_alert
 from app.worker.app import celery_app
+from app.worker.retry import TASK_RETRY_OPTIONS
 
 _worker_loop: asyncio.AbstractEventLoop | None = None
 
@@ -118,11 +119,11 @@ async def _send_file_alert(file_id: str) -> None:
     await create_alert(file_id=file_id, level=level, message=message)
 
 
-@celery_app.task
+@celery_app.task(**TASK_RETRY_OPTIONS)
 def process_file(file_id: str) -> None:
     run_in_worker_loop(_process_file(file_id))
 
 
-@celery_app.task
+@celery_app.task(**TASK_RETRY_OPTIONS)
 def send_file_alert(file_id: str) -> None:
     run_in_worker_loop(_send_file_alert(file_id))

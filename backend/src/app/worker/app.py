@@ -8,3 +8,9 @@ celery_app = Celery(
     backend=REDIS_URL,
     include=["app.worker.tasks"],
 )
+
+celery_app.conf.update(
+    task_acks_late=True,
+    task_reject_on_worker_lost=True,
+    task_acks_on_failure_or_timeout=True,
+)
