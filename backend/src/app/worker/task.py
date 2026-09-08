@@ -7,7 +7,6 @@ from app.db.database import Database
 from app.repositories.alerts import AlertRepository
 from app.repositories.files import FileRepository
 from app.services.analyzer import FileAnalyzer
-from app.services.file_alerts import FileAlertProcessor
 from app.services.processor import FileProcessor
 from app.storage.local import LocalFileStorage
 from app.worker.worker import Worker
@@ -34,9 +33,8 @@ def initialize_worker(**kwargs: object) -> None:
     alerts = AlertRepository(database.session_factory)
     storage = LocalFileStorage(STORAGE_DIR)
     analyzer = FileAnalyzer(storage)
-    processor = FileProcessor(repository=files, storage=storage, analyzer=analyzer)
-    alert_processor = FileAlertProcessor(files=files, alerts=alerts)
-    WorkerTask._worker = Worker(database=database, processor=processor, alerts=alert_processor)
+    processor = FileProcessor(repository=files, storage=storage, analyzer=analyzer, alerts=alerts)
+    WorkerTask._worker = Worker(database=database, processor=processor)
 
 
 def shutdown_worker(**kwargs: object) -> None:

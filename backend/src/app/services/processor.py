@@ -1,21 +1,32 @@
+from pathlib import Path
+
+from app.db.models import StoredFile
+from app.domain.alerts import AlertLevel
 from app.domain.processing import ProcessingStatus
-from app.domain.scan import ScanReason, ScanStatus
+from app.domain.scan import ScanReason, ScanStatus, format_scan_reasons
+from app.repositories.alerts import AlertRepository
 from app.repositories.files import FileRepository
 from app.services.analyzer import FileAnalyzer
 from app.storage.local import LocalFileStorage
 
 
 class FileProcessor:
-    def __init__(self, repository: FileRepository, storage: LocalFileStorage, analyzer: FileAnalyzer) -> None:
+    def __init__(
+        self,
+        repository: FileRepository,
+        storage: LocalFileStorage,
+        analyzer: FileAnalyzer,
+        alerts: AlertRepository,
+    ) -> None:
         self.repository = repository
         self.storage = storage
         self.analyzer = analyzer
+        self.alerts = alerts
 
-    async def process(self, file_id: str) -> bool:
-        """Return whether the file has a saved result to report in an alert."""
+    async def process(self, file_id: str) -> None:
         file_item = await self.repository.get(file_id)
         if file_item is None:
-            return False
+            return
 
         file_item.processing_status = ProcessingStatus.PROCESSING
         await self.repository.save(file_item)
@@ -25,7 +36,8 @@ class FileProcessor:
             file_item.scan_status = file_item.scan_status or ScanStatus.FAILED
             file_item.scan_details = [ScanReason.STORED_FILE_NOT_FOUND]
             await self.repository.save(file_item)
-            return True
+            await self._create_alert(file_item)
+            return
 
         threats = self.analyzer.scan(
             original_name=file_item.original_name,
@@ -42,4 +54,17 @@ class FileProcessor:
         )
         file_item.processing_status = ProcessingStatus.PROCESSED
         await self.repository.save(file_item)
-        return True
+        await self._create_alert(file_item)
+
+    async def _create_alert(self, file_item: StoredFile) -> None:
+        if file_item.processing_status == ProcessingStatus.FAILED:
+            level = AlertLevel.CRITICAL
+            message = "File processing failed"
+        elif file_item.scan_details:
+            level = AlertLevel.WARNING
+            details = format_scan_reasons(file_item.scan_details, Path(file_item.original_name).suffix.lower())
+            message = f"File requires attention: {details}"
+        else:
+            level = AlertLevel.INFO
+            message = "File processed successfully"
+        await self.alerts.create(file_id=file_item.id, level=level, message=message)
