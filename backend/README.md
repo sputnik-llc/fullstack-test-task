@@ -15,7 +15,9 @@ uv run --env-file ../.env.dev alembic upgrade head
 
 - `cmd` — запуск API и воркера.
 - `web` — приложение FastAPI, роутеры и схемы.
-- `services` — операции с файлами и алертами.
-- `db` — модели и сессии SQLAlchemy.
-- `worker` — приложение и задачи Celery.
+- `services` — анализатор, обработчики файлов/алертов и HTTP-сервисы.
+- `repositories` — запросы и сохранение данных в PostgreSQL.
+- `storage` — чтение содержимого из локального хранилища.
+- `db` — модели, `Database` и сессии SQLAlchemy.
+- `worker` — задачи Celery; `Worker` владеет ресурсами процесса, зависимости создаются при его старте.
 - `config.py` — настройки.

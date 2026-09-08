@@ -4,29 +4,26 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile, status
-from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.config import STORAGE_DIR
 from app.db.models import StoredFile
 from app.db.session import async_session_maker
 from app.domain.processing import ProcessingStatus
+from app.repositories.files import FileRepository
 
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 async def list_files() -> list[StoredFile]:
-    async with async_session_maker() as session:
-        result = await session.execute(select(StoredFile).order_by(StoredFile.created_at.desc()))
-        return list(result.scalars().all())
+    return await FileRepository(async_session_maker).list()
 
 
 async def get_file(file_id: str) -> StoredFile:
-    async with async_session_maker() as session:
-        file_item = await session.get(StoredFile, file_id)
-        if not file_item:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
-        return file_item
+    file_item = await FileRepository(async_session_maker).get(file_id)
+    if file_item is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+    return file_item
 
 
 async def create_file(title: str, upload_file: UploadFile) -> StoredFile:
