@@ -12,8 +12,11 @@ class LocalFileStorage:
     def exists(self, key: str) -> bool:
         return self.path(key).exists()
 
-    def read_text(self, key: str) -> str:
-        return self.path(key).read_text(encoding="utf-8", errors="ignore")
+    def read_file(self, filename: str) -> bytes:
+        return self.path(filename).read_bytes()
 
-    def read_bytes(self, key: str) -> bytes:
-        return self.path(key).read_bytes()
+    def save_file(self, filename: str, content: bytes) -> None:
+        self.path(filename).write_bytes(content)
+
+    def delete(self, key: str, *, missing_ok: bool = False) -> None:
+        self.path(key).unlink(missing_ok=missing_ok)

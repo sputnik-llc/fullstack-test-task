@@ -28,10 +28,12 @@ class FileAnalyzer:
             "mime_type": mime_type,
         }
         if mime_type.startswith("text/"):
-            content = self.storage.read_text(key)
-            metadata["line_count"] = len(content.splitlines())
-            metadata["char_count"] = len(content)
+            text = self.storage.read_file(key).decode("utf-8", errors="ignore")
+            # Preserve the newline normalization previously performed by read_text.
+            text = text.replace("\r\n", "\n").replace("\r", "\n")
+            metadata["line_count"] = len(text.splitlines())
+            metadata["char_count"] = len(text)
         elif mime_type == "application/pdf":
-            content = self.storage.read_bytes(key)
+            content = self.storage.read_file(key)
             metadata["approx_page_count"] = max(content.count(b"/Type /Page"), 1)
         return metadata

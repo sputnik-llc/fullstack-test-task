@@ -1,7 +1,10 @@
 from app.db.models import Alert
-from app.db.session import async_session_maker
 from app.repositories.alerts import AlertRepository
 
 
-async def list_alerts() -> list[Alert]:
-    return await AlertRepository(async_session_maker).list()
+class AlertService:
+    def __init__(self, repository: AlertRepository) -> None:
+        self.repository = repository
+
+    async def list_alerts(self) -> list[Alert]:
+        return await self.repository.list()
