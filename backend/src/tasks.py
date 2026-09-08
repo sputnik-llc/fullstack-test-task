@@ -3,8 +3,8 @@ import os
 from pathlib import Path
 from celery import Celery
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
-from src.models import Alert, StoredFile
-from src.service import STORAGE_DIR, DB_URL
+from src.models import StoredFile
+from src.service import STORAGE_DIR, DB_URL, create_alert
 
 REDIS_URL = os.environ.get("REDIS_URL", "redis://backend-redis:6379/0")
 _worker_loop: asyncio.AbstractEventLoop | None = None
@@ -93,18 +93,16 @@ async def _send_file_alert(file_id: str) -> None:
             return
 
         if file_item.processing_status == "failed":
-            alert = Alert(file_id=file_id, level="critical", message="File processing failed")
+            level = "critical"
+            message = "File processing failed"
         elif file_item.requires_attention:
-            alert = Alert(
-                file_id=file_id,
-                level="warning",
-                message=f"File requires attention: {file_item.scan_details}",
-            )
+            level = "warning"
+            message = f"File requires attention: {file_item.scan_details}"
         else:
-            alert = Alert(file_id=file_id, level="info", message="File processed successfully")
+            level = "info"
+            message = "File processed successfully"
 
-        session.add(alert)
-        await session.commit()
+    await create_alert(file_id=file_id, level=level, message=message)
 
 
 @celery_app.task
