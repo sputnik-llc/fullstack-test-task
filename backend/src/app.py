@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, status
 from fastapi import File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -29,7 +29,7 @@ async def list_alerts_view():
     return await list_alerts()
 
 
-@app.post("/files", response_model=FileItem, status_code=201)
+@app.post("/files", response_model=FileItem, status_code=status.HTTP_201_CREATED)
 async def create_file_view(
     title: str = Form(...),
     file: UploadFile = File(...),
@@ -62,6 +62,6 @@ async def download_file(file_id: str):
     )
 
 
-@app.delete("/files/{file_id}", status_code=204)
+@app.delete("/files/{file_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_file_view(file_id: str):
     await delete_file(file_id)
