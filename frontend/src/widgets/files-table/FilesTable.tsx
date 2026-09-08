@@ -8,9 +8,9 @@ import { formatScanDetails } from "@/entities/file/lib/scan";
 import { formatDate } from "@/shared/lib/date";
 import { formatSize } from "@/shared/lib/file-size";
 
-type Props = { files: FileItem[]; isLoading: boolean };
+type Props = { files: FileItem[]; isLoading: boolean; downloadsEnabled?: boolean };
 
-export function FilesTable({ files, isLoading }: Props) {
+export function FilesTable({ files, isLoading, downloadsEnabled = true }: Props) {
   return (
     <Card className="shadow-sm border-0 mb-4">
       <Card.Header className="bg-white border-0 pt-4 px-4">
@@ -71,7 +71,8 @@ export function FilesTable({ files, isLoading }: Props) {
                       <td className="text-nowrap">
                         <Button
                           as="a"
-                          href={getFileDownloadUrl(file.id)}
+                          href={downloadsEnabled ? getFileDownloadUrl(file.id) : undefined}
+                          disabled={!downloadsEnabled}
                           variant="outline-primary"
                           size="sm"
                         >

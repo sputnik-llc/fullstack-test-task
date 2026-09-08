@@ -11,6 +11,8 @@ npm run dev
 
 Страница: http://localhost:3000/test. Бэкенд должен быть доступен браузеру по адресу из `src/shared/api/config.ts` (по умолчанию `http://localhost:8000`).
 
+Для просмотра таблиц без бэкенда откройте http://localhost:3000/test/preview после `npm run dev`: примеры статусов, имён и алертов, пустые списки и состояние загрузки. Страница доступна только в режиме разработки.
+
 ```bash
 npx tsc --noEmit --incremental false
 npm run build
