@@ -1,13 +1,11 @@
 import { useState } from "react";
 import { uploadFile } from "../api/upload-file.api";
 
-export function useUploadFile(
-  setErrorMessage: (message: string | null) => void,
-  onUploaded: () => Promise<void>,
-) {
+export function useUploadFile() {
   const [title, setTitle] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   async function submit(): Promise<boolean> {
     if (!title.trim() || !selectedFile) {
@@ -21,7 +19,6 @@ export function useUploadFile(
       await uploadFile(title.trim(), selectedFile);
       setTitle("");
       setSelectedFile(null);
-      await onUploaded();
       return true;
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Произошла ошибка");
@@ -31,5 +28,5 @@ export function useUploadFile(
     }
   }
 
-  return { title, setTitle, setSelectedFile, isSubmitting, submit };
+  return { title, setTitle, setSelectedFile, isSubmitting, errorMessage, submit };
 }

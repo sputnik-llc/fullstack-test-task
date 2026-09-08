@@ -33,15 +33,15 @@ export function useFilesPage() {
     void refresh();
   }, [refresh]);
 
-  async function onUploaded() {
+  function onUploaded() {
     setShowUploadModal(false);
-    await refresh();
+    void refresh();
   }
 
   return {
     files, alerts, isLoading, errorMessage, refresh, showUploadModal,
     openUploadModal: () => setShowUploadModal(true),
     closeUploadModal: () => setShowUploadModal(false),
-    onUploaded, setErrorMessage,
+    onUploaded,
   };
 }

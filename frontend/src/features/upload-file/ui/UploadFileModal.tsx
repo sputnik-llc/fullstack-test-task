@@ -1,22 +1,21 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { Button, Form, Modal } from "react-bootstrap";
+import { Alert, Button, Form, Modal } from "react-bootstrap";
 import { useUploadFile } from "../model/useUploadFile";
 
 type Props = {
   show: boolean;
   onClose: () => void;
-  onUploaded: () => Promise<void>;
-  onError: (message: string | null) => void;
+  onUploaded: () => void;
 };
 
-export function UploadFileModal({ show, onClose, onUploaded, onError }: Props) {
-  const { title, setTitle, setSelectedFile, isSubmitting, submit } = useUploadFile(onError, onUploaded);
+export function UploadFileModal({ show, onClose, onUploaded }: Props) {
+  const { title, setTitle, setSelectedFile, isSubmitting, errorMessage, submit } = useUploadFile();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await submit();
+    if (await submit()) onUploaded();
   }
 
   return (
@@ -26,6 +25,7 @@ export function UploadFileModal({ show, onClose, onUploaded, onError }: Props) {
           <Modal.Title>Добавить файл</Modal.Title>
         </Modal.Header>
         <Modal.Body>
+          {errorMessage ? <Alert variant="danger">{errorMessage}</Alert> : null}
           <Form.Group className="mb-3">
             <Form.Label>Название</Form.Label>
             <Form.Control

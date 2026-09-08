@@ -9,7 +9,7 @@ import { useFilesPage } from "./model/useFilesPage";
 export function FilesPage() {
   const {
     files, alerts, isLoading, errorMessage, refresh, showUploadModal,
-    openUploadModal, closeUploadModal, onUploaded, setErrorMessage,
+    openUploadModal, closeUploadModal, onUploaded,
   } = useFilesPage();
 
   return (
@@ -51,7 +51,6 @@ export function FilesPage() {
         show={showUploadModal}
         onClose={closeUploadModal}
         onUploaded={onUploaded}
-        onError={setErrorMessage}
       />
     </Container>
   );
