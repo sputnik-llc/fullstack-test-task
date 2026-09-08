@@ -13,13 +13,17 @@ type Props = {
 export function UploadFileModal({ show, onClose, onUploaded }: Props) {
   const { title, setTitle, setSelectedFile, isSubmitting, errorMessage, submit } = useUploadFile();
 
+  function handleClose() {
+    if (!isSubmitting) onClose();
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (await submit()) onUploaded();
   }
 
   return (
-    <Modal show={show} onHide={onClose} centered>
+    <Modal show={show} onHide={handleClose} centered>
       <Form onSubmit={handleSubmit}>
         <Modal.Header closeButton>
           <Modal.Title>Добавить файл</Modal.Title>
@@ -45,7 +49,7 @@ export function UploadFileModal({ show, onClose, onUploaded }: Props) {
           </Form.Group>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="outline-secondary" onClick={onClose}>
+          <Button variant="outline-secondary" onClick={handleClose} disabled={isSubmitting}>
             Отмена
           </Button>
           <Button type="submit" variant="primary" disabled={isSubmitting}>
