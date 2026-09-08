@@ -4,6 +4,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile, status
+from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.db.models import StoredFile
@@ -68,12 +69,16 @@ class FileService:
 
     async def update_file(self, file_id: str, title: str) -> StoredFile:
         async with self.repository.session_factory() as session:
-            file_item = await session.get(StoredFile, file_id)
-            if not file_item:
+            result = await session.execute(
+                update(StoredFile)
+                .where(StoredFile.id == file_id)
+                .values(title=title)
+                .returning(StoredFile)
+            )
+            file_item = result.scalar_one_or_none()
+            if file_item is None:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
-            file_item.title = title
             await session.commit()
-            await session.refresh(file_item)
             return file_item
 
     async def delete_file(self, file_id: str) -> None:
