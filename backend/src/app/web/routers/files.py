@@ -15,7 +15,12 @@ async def list_files_view():
     return await list_files()
 
 
-@router.post("", response_model=FileItem, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=FileItem,
+    status_code=status.HTTP_201_CREATED,
+    responses={status.HTTP_409_CONFLICT: {"description": "A file with the same content already exists"}},
+)
 async def create_file_view(
     title: str = Form(...),
     file: UploadFile = File(...),

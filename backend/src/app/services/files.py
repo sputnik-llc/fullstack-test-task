@@ -56,7 +56,10 @@ async def create_file(title: str, upload_file: UploadFile) -> StoredFile:
         result = await session.execute(statement)
         file_item = result.scalar_one_or_none()
         if file_item is None:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="File already exists")
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={"code": "file_already_exists", "message": "File already exists"},
+            )
 
         try:
             stored_path.write_bytes(content)

@@ -1,7 +1,7 @@
 import { apiUrl } from "./config";
 
 export class ApiError extends Error {
-  constructor(message: string, public readonly status: number) {
+  constructor(message: string, public readonly status: number, public readonly code?: string) {
     super(message);
     this.name = "ApiError";
   }
@@ -15,7 +15,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const response = await fetch(apiUrl(path), requestOptions);
 
   if (!response.ok) {
-    throw new ApiError(errorMessage, response.status);
+    const payload: unknown = await response.json().catch(() => null);
+    let code: string | undefined;
+    if (payload !== null && typeof payload === "object" && "detail" in payload) {
+      const detail = payload.detail;
+      if (detail !== null && typeof detail === "object" && "code" in detail && typeof detail.code === "string") {
+        code = detail.code;
+      }
+    }
+    throw new ApiError(errorMessage, response.status, code);
   }
 
   if (response.status === 204) {
