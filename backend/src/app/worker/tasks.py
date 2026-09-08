@@ -2,6 +2,7 @@ import asyncio
 from pathlib import Path
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from app.db.models import StoredFile
+from app.domain.scan import ScanReason, format_scan_reasons
 from app.config import STORAGE_DIR, DB_URL
 from app.services.alerts import create_alert
 from app.worker.app import celery_app
@@ -32,16 +33,16 @@ async def _scan_file_for_threats(file_id: str) -> None:
         extension = Path(file_item.original_name).suffix.lower()
 
         if extension in {".exe", ".bat", ".cmd", ".sh", ".js"}:
-            reasons.append(f"suspicious extension {extension}")
+            reasons.append(ScanReason.SUSPICIOUS_EXTENSION)
 
         if file_item.size > 10 * 1024 * 1024:
-            reasons.append("file is larger than 10 MB")
+            reasons.append(ScanReason.FILE_TOO_LARGE)
 
         if extension == ".pdf" and file_item.mime_type not in {"application/pdf", "application/octet-stream"}:
-            reasons.append("pdf extension does not match mime type")
+            reasons.append(ScanReason.PDF_MIME_TYPE_MISMATCH)
 
         file_item.scan_status = "suspicious" if reasons else "clean"
-        file_item.scan_details = ", ".join(reasons) if reasons else "no threats found"
+        file_item.scan_details = reasons
         file_item.requires_attention = bool(reasons)
         await session.commit()
 
@@ -58,7 +59,7 @@ async def _extract_file_metadata(file_id: str) -> None:
         if not stored_path.exists():
             file_item.processing_status = "failed"
             file_item.scan_status = file_item.scan_status or "failed"
-            file_item.scan_details = "stored file not found during metadata extraction"
+            file_item.scan_details = [ScanReason.STORED_FILE_NOT_FOUND]
             await session.commit()
             send_file_alert.delay(file_id)
             return
@@ -95,7 +96,8 @@ async def _send_file_alert(file_id: str) -> None:
             message = "File processing failed"
         elif file_item.requires_attention:
             level = "warning"
-            message = f"File requires attention: {file_item.scan_details}"
+            details = format_scan_reasons(file_item.scan_details or [], Path(file_item.original_name).suffix.lower())
+            message = f"File requires attention: {details}"
         else:
             level = "info"
             message = "File processed successfully"

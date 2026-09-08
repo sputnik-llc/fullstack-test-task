@@ -4,6 +4,7 @@ import { Badge, Button, Card, Spinner, Table } from "react-bootstrap";
 import { getFileDownloadUrl } from "@/entities/file/api/files.api";
 import type { FileItem } from "@/entities/file/model/types";
 import { FileStatusBadge } from "@/entities/file/ui/FileStatusBadge";
+import { formatScanDetails } from "@/entities/file/lib/scan";
 import { formatDate } from "@/shared/lib/date";
 import { formatSize } from "@/shared/lib/file-size";
 
@@ -64,7 +65,7 @@ export function FilesTable({ files, isLoading }: Props) {
                             {file.scan_status ?? "pending"}
                           </Badge>
                           <span className="small text-secondary">
-                            {file.scan_details ?? "Ожидает обработки"}
+                            {formatScanDetails(file)}
                           </span>
                         </div>
                       </td>

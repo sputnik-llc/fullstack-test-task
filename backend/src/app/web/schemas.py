@@ -13,7 +13,7 @@ class FileItem(BaseModel):
     size: int
     processing_status: str
     scan_status: str | None
-    scan_details: str | None
+    scan_details: list[str] | None
     metadata_json: dict | None
     requires_attention: bool
     created_at: datetime
