@@ -1,5 +1,7 @@
 from enum import StrEnum
 
+MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
+
 
 class ScanReason(StrEnum):
     SUSPICIOUS_EXTENSION = "suspicious_extension"
@@ -10,7 +12,7 @@ class ScanReason(StrEnum):
 
 SCAN_REASON_MESSAGES: dict[str, str] = {
     ScanReason.SUSPICIOUS_EXTENSION: "suspicious extension",
-    ScanReason.FILE_TOO_LARGE: "file is larger than 10 MB",
+    ScanReason.FILE_TOO_LARGE: f"file is larger than {MAX_FILE_SIZE_BYTES / (1024 * 1024):g} MB",
     ScanReason.PDF_MIME_TYPE_MISMATCH: "pdf extension does not match mime type",
     ScanReason.STORED_FILE_NOT_FOUND: "stored file not found during metadata extraction",
 }

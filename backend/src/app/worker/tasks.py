@@ -2,7 +2,7 @@ import asyncio
 from pathlib import Path
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 from app.db.models import StoredFile
-from app.domain.scan import ScanReason, format_scan_reasons
+from app.domain.scan import MAX_FILE_SIZE_BYTES, ScanReason, format_scan_reasons
 from app.config import STORAGE_DIR, DB_URL
 from app.services.alerts import create_alert
 from app.worker.app import celery_app
@@ -35,7 +35,7 @@ async def _scan_file_for_threats(file_id: str) -> None:
         if extension in {".exe", ".bat", ".cmd", ".sh", ".js"}:
             reasons.append(ScanReason.SUSPICIOUS_EXTENSION)
 
-        if file_item.size > 10 * 1024 * 1024:
+        if file_item.size > MAX_FILE_SIZE_BYTES:
             reasons.append(ScanReason.FILE_TOO_LARGE)
 
         if extension == ".pdf" and file_item.mime_type not in {"application/pdf", "application/octet-stream"}:
