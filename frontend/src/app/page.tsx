@@ -15,13 +15,30 @@ import {
   Table,
 } from "react-bootstrap";
 
+type AlertLevel = "critical" | "warning" | "info";
+type ProcessingStatus = "uploaded" | "processing" | "processed" | "failed";
+type BadgeVariant = "danger" | "warning" | "success" | "secondary";
+
+const alertBadgeVariants = {
+  critical: "danger",
+  warning: "warning",
+  info: "success",
+} satisfies Record<AlertLevel, BadgeVariant>;
+
+const processingBadgeVariants = {
+  uploaded: "secondary",
+  processing: "warning",
+  processed: "success",
+  failed: "danger",
+} satisfies Record<ProcessingStatus, BadgeVariant>;
+
 type FileItem = {
   id: string;
   title: string;
   original_name: string;
   mime_type: string;
   size: number;
-  processing_status: string;
+  processing_status: ProcessingStatus;
   scan_status: string | null;
   scan_details: string | null;
   metadata_json: Record<string, unknown> | null;
@@ -33,7 +50,7 @@ type FileItem = {
 type AlertItem = {
   id: number;
   file_id: string;
-  level: string;
+  level: AlertLevel;
   message: string;
   created_at: string;
 };
@@ -58,32 +75,16 @@ function formatSize(size: number) {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function getLevelVariant(level: string) {
-  if (level === "critical") {
-    return "danger";
-  }
-
-  if (level === "warning") {
-    return "warning";
-  }
-
-  return "success";
+function getAlertBadgeVariant(level: string): BadgeVariant {
+  return Object.prototype.hasOwnProperty.call(alertBadgeVariants, level)
+    ? alertBadgeVariants[level as AlertLevel]
+    : "secondary";
 }
 
-function getProcessingVariant(status: string) {
-  if (status === "failed") {
-    return "danger";
-  }
-
-  if (status === "processing") {
-    return "warning";
-  }
-
-  if (status === "processed") {
-    return "success";
-  }
-
-  return "secondary";
+function getProcessingBadgeVariant(status: string): BadgeVariant {
+  return Object.prototype.hasOwnProperty.call(processingBadgeVariants, status)
+    ? processingBadgeVariants[status as ProcessingStatus]
+    : "secondary";
 }
 
 export default function Page() {
@@ -240,7 +241,7 @@ export default function Page() {
                             <td>{file.mime_type}</td>
                             <td>{formatSize(file.size)}</td>
                             <td>
-                              <Badge bg={getProcessingVariant(file.processing_status)}>
+                              <Badge bg={getProcessingBadgeVariant(file.processing_status)}>
                                 {file.processing_status}
                               </Badge>
                             </td>
@@ -312,7 +313,7 @@ export default function Page() {
                             <td>{item.id}</td>
                             <td className="small">{item.file_id}</td>
                             <td>
-                              <Badge bg={getLevelVariant(item.level)}>{item.level}</Badge>
+                              <Badge bg={getAlertBadgeVariant(item.level)}>{item.level}</Badge>
                             </td>
                             <td>{item.message}</td>
                             <td>{formatDate(item.created_at)}</td>
