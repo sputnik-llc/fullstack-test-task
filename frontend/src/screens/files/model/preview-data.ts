@@ -11,6 +11,7 @@ function file(index: number, values: Partial<FileItem>): FileItem {
     processing_status: "processed",
     scan_status: "clean",
     scan_details: [],
+    requires_attention: values.scan_status === "suspicious",
     metadata_json: null,
     created_at: `2026-09-08T09:${String(30 - index).padStart(2, "0")}:00Z`,
     updated_at: `2026-09-08T09:${String(30 - index).padStart(2, "0")}:30Z`,

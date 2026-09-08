@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 
 
 class FileItem(BaseModel):
@@ -17,6 +17,11 @@ class FileItem(BaseModel):
     metadata_json: dict | None
     created_at: datetime
     updated_at: datetime
+
+    @computed_field
+    @property
+    def requires_attention(self) -> bool:
+        return self.scan_status == "suspicious"
 
 
 class FileUpdate(BaseModel):

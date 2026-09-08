@@ -12,12 +12,6 @@ const processingBadgeVariants = {
   failed: "danger",
 } satisfies Record<ProcessingStatus, BadgeVariant>;
 
-const scanBadgeVariants = {
-  suspicious: "warning",
-  clean: "success",
-  failed: "danger",
-} satisfies Record<ScanStatus, BadgeVariant>;
-
 const processingStatusLabels = {
   uploaded: "Загружен",
   processing: "Обрабатывается",
@@ -46,15 +40,14 @@ export function FileStatusBadge({ status }: { status: ProcessingStatus }) {
   return <Badge bg={getProcessingBadgeVariant(status)}>{label}</Badge>;
 }
 
-function getScanBadgeVariant(status: string | null): BadgeVariant {
-  return status !== null && Object.prototype.hasOwnProperty.call(scanBadgeVariants, status)
-    ? scanBadgeVariants[status as ScanStatus]
-    : "secondary";
+function getScanBadgeVariant(status: string | null, requiresAttention: boolean): BadgeVariant {
+  if (status === null || !Object.prototype.hasOwnProperty.call(scanStatusLabels, status)) return "secondary";
+  return requiresAttention ? "warning" : "success";
 }
 
-export function FileScanStatusBadge({ status }: { status: ScanStatus | null }) {
+export function FileScanStatusBadge({ status, requiresAttention }: { status: ScanStatus | null; requiresAttention: boolean }) {
   const label = status && Object.prototype.hasOwnProperty.call(scanStatusLabels, status)
     ? scanStatusLabels[status]
     : status || "Неизвестно";
-  return <Badge bg={getScanBadgeVariant(status)}>{label}</Badge>;
+  return <Badge bg={getScanBadgeVariant(status, requiresAttention)}>{label}</Badge>;
 }

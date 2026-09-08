@@ -61,7 +61,7 @@ export function FilesTable({ files, isLoading, downloadsEnabled = true }: Props)
                       </td>
                       <td>
                         <div className="d-flex flex-column gap-1">
-                          <FileScanStatusBadge status={file.scan_status} />
+                          <FileScanStatusBadge status={file.scan_status} requiresAttention={file.requires_attention} />
                           <span className="small text-secondary">
                             {formatScanDetails(file)}
                           </span>

@@ -13,6 +13,7 @@ export type FileItem = {
   processing_status: ProcessingStatus;
   scan_status: ScanStatus | null;
   scan_details: string[] | null;
+  requires_attention: boolean;
   metadata_json: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
