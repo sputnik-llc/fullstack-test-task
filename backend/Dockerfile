@@ -8,6 +8,11 @@ WORKDIR /backend
 
 COPY pyproject.toml uv.lock ./
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
-RUN uv sync --locked
+RUN uv sync --locked --no-install-project
 
 COPY src ./src
+COPY README.md alembic.ini ./
+COPY migrations ./migrations
+RUN uv sync --locked
+
+CMD ["web"]
