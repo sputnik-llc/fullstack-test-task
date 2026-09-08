@@ -1,9 +1,11 @@
 import mimetypes
+from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile, status
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from app.config import STORAGE_DIR
 from app.db.models import StoredFile
@@ -35,21 +37,34 @@ async def create_file(title: str, upload_file: UploadFile) -> StoredFile:
     suffix = Path(upload_file.filename or "").suffix
     stored_name = f"{file_id}{suffix}"
     stored_path = STORAGE_DIR / stored_name
-    stored_path.write_bytes(content)
-
-    file_item = StoredFile(
-        id=file_id,
-        title=title,
-        original_name=upload_file.filename or stored_name,
-        stored_name=stored_name,
-        mime_type=upload_file.content_type or mimetypes.guess_type(stored_name)[0] or "application/octet-stream",
-        size=len(content),
-        processing_status="uploaded",
+    statement = (
+        insert(StoredFile)
+        .values(
+            id=file_id,
+            title=title,
+            original_name=upload_file.filename or stored_name,
+            stored_name=stored_name,
+            content_hash=sha256(content).hexdigest(),
+            mime_type=upload_file.content_type or mimetypes.guess_type(stored_name)[0] or "application/octet-stream",
+            size=len(content),
+            processing_status="uploaded",
+        )
+        .on_conflict_do_nothing(index_elements=[StoredFile.content_hash])
+        .returning(StoredFile)
     )
     async with async_session_maker() as session:
-        session.add(file_item)
+        result = await session.execute(statement)
+        file_item = result.scalar_one_or_none()
+        if file_item is None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="File already exists")
+
+        try:
+            stored_path.write_bytes(content)
+        except BaseException:
+            stored_path.unlink(missing_ok=True)
+            raise
+        # A failed commit acknowledgement does not mean the transaction was rolled back.
         await session.commit()
-        await session.refresh(file_item)
     return file_item
 
 
