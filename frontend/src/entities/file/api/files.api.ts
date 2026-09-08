@@ -5,7 +5,7 @@ import type { FileItem } from "../model/types";
 export function listFiles(): Promise<FileItem[]> {
   return apiRequest<FileItem[]>("/files", {
     cache: "no-store",
-    errorMessage: "Не удалось загрузить данные",
+    errorMessage: "Не удалось загрузить файлы",
   });
 }
 
