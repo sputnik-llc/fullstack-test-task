@@ -3,7 +3,7 @@
 import { Badge, Button, Card, Spinner, Table } from "react-bootstrap";
 import { getFileDownloadUrl } from "@/entities/file/api/files.api";
 import type { FileItem } from "@/entities/file/model/types";
-import { FileStatusBadge } from "@/entities/file/ui/FileStatusBadge";
+import { FileScanStatusBadge, FileStatusBadge } from "@/entities/file/ui/FileStatusBadge";
 import { formatScanDetails } from "@/entities/file/lib/scan";
 import { formatDate } from "@/shared/lib/date";
 import { formatSize } from "@/shared/lib/file-size";
@@ -61,9 +61,7 @@ export function FilesTable({ files, isLoading }: Props) {
                       </td>
                       <td>
                         <div className="d-flex flex-column gap-1">
-                          <Badge bg={!file.scan_status ? "secondary" : file.requires_attention ? "warning" : "success"}>
-                            {file.scan_status || "unknown"}
-                          </Badge>
+                          <FileScanStatusBadge status={file.scan_status} />
                           <span className="small text-secondary">
                             {formatScanDetails(file)}
                           </span>

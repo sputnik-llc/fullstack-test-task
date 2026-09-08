@@ -43,7 +43,6 @@ async def _scan_file_for_threats(file_id: str) -> None:
 
         file_item.scan_status = "suspicious" if reasons else "clean"
         file_item.scan_details = reasons
-        file_item.requires_attention = bool(reasons)
         await session.commit()
 
     extract_file_metadata.delay(file_id)
@@ -94,7 +93,7 @@ async def _send_file_alert(file_id: str) -> None:
         if file_item.processing_status == "failed":
             level = "critical"
             message = "File processing failed"
-        elif file_item.requires_attention:
+        elif file_item.scan_details:
             level = "warning"
             details = format_scan_reasons(file_item.scan_details or [], Path(file_item.original_name).suffix.lower())
             message = f"File requires attention: {details}"

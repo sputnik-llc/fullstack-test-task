@@ -1,5 +1,7 @@
 export type ProcessingStatus = "uploaded" | "processing" | "processed" | "failed";
 
+export type ScanStatus = "suspicious" | "clean" | "failed";
+
 export type ScanReason = "suspicious_extension" | "file_too_large" | "pdf_mime_type_mismatch" | "stored_file_not_found";
 
 export type FileItem = {
@@ -9,10 +11,9 @@ export type FileItem = {
   mime_type: string;
   size: number;
   processing_status: ProcessingStatus;
-  scan_status: string | null;
+  scan_status: ScanStatus | null;
   scan_details: string[] | null;
   metadata_json: Record<string, unknown> | null;
-  requires_attention: boolean;
   created_at: string;
   updated_at: string;
 };

@@ -33,7 +33,6 @@ def upgrade() -> None:
     sa.Column('scan_status', sa.String(length=50), nullable=True),
     sa.Column('scan_details', postgresql.ARRAY(sa.String(length=500)), nullable=True),
     sa.Column('metadata_json', sa.JSON(), nullable=True),
-    sa.Column('requires_attention', sa.Boolean(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.PrimaryKeyConstraint('id'),

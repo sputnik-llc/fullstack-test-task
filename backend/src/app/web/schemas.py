@@ -15,7 +15,6 @@ class FileItem(BaseModel):
     scan_status: str | None
     scan_details: list[str] | None
     metadata_json: dict | None
-    requires_attention: bool
     created_at: datetime
     updated_at: datetime
 
