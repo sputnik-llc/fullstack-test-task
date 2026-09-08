@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { listAlerts } from "@/entities/alert/api/alerts.api";
 import type { AlertItem } from "@/entities/alert/model/types";
 import { listFiles } from "@/entities/file/api/files.api";
@@ -10,27 +10,35 @@ export function useFilesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const activeRequest = useRef<AbortController | null>(null);
 
   const refresh = useCallback(async () => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setIsLoading(true);
     setErrorMessage(null);
 
     try {
       const [nextFiles, nextAlerts] = await Promise.all([
-        listFiles(),
-        listAlerts(),
+        listFiles(controller.signal),
+        listAlerts(controller.signal),
       ]);
+      if (controller.signal.aborted) return;
       setFiles(nextFiles);
       setAlerts(nextAlerts);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Произошла ошибка");
+      if (!controller.signal.aborted) {
+        setErrorMessage(error instanceof Error ? error.message : "Произошла ошибка");
+      }
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void refresh();
+    return () => activeRequest.current?.abort();
   }, [refresh]);
 
   function onUploaded() {

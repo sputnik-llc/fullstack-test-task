@@ -2,8 +2,9 @@ import { apiUrl } from "@/shared/api/config";
 import { apiRequest } from "@/shared/api/http";
 import type { FileItem } from "../model/types";
 
-export function listFiles(): Promise<FileItem[]> {
+export function listFiles(signal?: AbortSignal): Promise<FileItem[]> {
   return apiRequest<FileItem[]>("/files", {
+    signal,
     cache: "no-store",
     errorMessage: "Не удалось загрузить файлы",
   });
