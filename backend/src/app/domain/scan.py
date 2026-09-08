@@ -1,6 +1,13 @@
 from enum import StrEnum
 
 MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
+SUSPICIOUS_EXTENSIONS = frozenset({".exe", ".bat", ".cmd", ".sh", ".js"})
+
+
+class ScanStatus(StrEnum):
+    SUSPICIOUS = "suspicious"
+    CLEAN = "clean"
+    FAILED = "failed"
 
 
 class ScanReason(StrEnum):

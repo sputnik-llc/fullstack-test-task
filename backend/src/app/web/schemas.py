@@ -2,6 +2,10 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
+from app.domain.processing import ProcessingStatus
+from app.domain.alerts import AlertLevel
+from app.domain.scan import ScanStatus
+
 
 class FileItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -11,8 +15,8 @@ class FileItem(BaseModel):
     original_name: str
     mime_type: str
     size: int
-    processing_status: str
-    scan_status: str | None
+    processing_status: ProcessingStatus
+    scan_status: ScanStatus | None
     scan_details: list[str] | None
     metadata_json: dict | None
     created_at: datetime
@@ -21,7 +25,7 @@ class FileItem(BaseModel):
     @computed_field
     @property
     def requires_attention(self) -> bool:
-        return self.scan_status == "suspicious"
+        return self.scan_status == ScanStatus.SUSPICIOUS
 
 
 class FileUpdate(BaseModel):
@@ -33,6 +37,6 @@ class AlertItem(BaseModel):
 
     id: int
     file_id: str
-    level: str
+    level: AlertLevel
     message: str
     created_at: datetime

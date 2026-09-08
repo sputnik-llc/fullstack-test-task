@@ -2,6 +2,7 @@ from sqlalchemy import select
 
 from app.db.models import Alert
 from app.db.session import async_session_maker
+from app.domain.alerts import AlertLevel
 
 
 async def list_alerts() -> list[Alert]:
@@ -10,7 +11,7 @@ async def list_alerts() -> list[Alert]:
         return list(result.scalars().all())
 
 
-async def create_alert(file_id: str, level: str, message: str) -> Alert:
+async def create_alert(file_id: str, level: AlertLevel, message: str) -> Alert:
     alert = Alert(file_id=file_id, level=level, message=message)
     async with async_session_maker() as session:
         session.add(alert)

@@ -4,6 +4,8 @@ from sqlalchemy import DateTime, ForeignKey, Integer, JSON, String, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from app.domain.processing import ProcessingStatus
+
 
 class Base(DeclarativeBase):
     pass
@@ -18,7 +20,7 @@ class StoredFile(Base):
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     mime_type: Mapped[str] = mapped_column(String(255), nullable=False)
     size: Mapped[int] = mapped_column(Integer, nullable=False)
-    processing_status: Mapped[str] = mapped_column(String(50), nullable=False, default="uploaded")
+    processing_status: Mapped[str] = mapped_column(String(50), nullable=False, default=ProcessingStatus.UPLOADED)
     scan_status: Mapped[str | None] = mapped_column(String(50), nullable=True)
     scan_details: Mapped[list[str] | None] = mapped_column(ARRAY(String(500)), nullable=True)
     metadata_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)

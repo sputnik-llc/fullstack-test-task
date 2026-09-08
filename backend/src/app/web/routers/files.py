@@ -5,7 +5,7 @@ from app.services.files import (
     create_file, delete_file, get_file, get_file_path, list_files, update_file,
 )
 from app.web.schemas import FileItem, FileUpdate
-from app.worker.tasks import scan_file_for_threats
+from app.worker.tasks import process_file
 
 router = APIRouter(prefix="/files")
 
@@ -26,7 +26,7 @@ async def create_file_view(
     file: UploadFile = File(...),
 ):
     file_item = await create_file(title=title, upload_file=file)
-    scan_file_for_threats.delay(file_item.id)
+    process_file.delay(file_item.id)
     return file_item
 
 

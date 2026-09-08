@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from app.config import STORAGE_DIR
 from app.db.models import StoredFile
 from app.db.session import async_session_maker
+from app.domain.processing import ProcessingStatus
 
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -46,7 +47,7 @@ async def create_file(title: str, upload_file: UploadFile) -> StoredFile:
             content_hash=content_hash,
             mime_type=upload_file.content_type or mimetypes.guess_type(f"{file_id}{suffix}")[0] or "application/octet-stream",
             size=len(content),
-            processing_status="uploaded",
+            processing_status=ProcessingStatus.UPLOADED,
         )
         .on_conflict_do_nothing(index_elements=[StoredFile.content_hash])
         .returning(StoredFile)
