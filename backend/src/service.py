@@ -1,14 +1,14 @@
 import mimetypes
-import os
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile, status
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
-from src.models import Alert, StoredFile
 from src.core.config import settings
+from src.db.alert import Alert
+from src.db.file import StoredFile
+from src.db.session import async_session_factory
 from src.domain.enums import ProcessingStatus
 
 
@@ -17,26 +17,22 @@ from src.domain.enums import ProcessingStatus
 BASE_DIR = Path(__file__).resolve().parent.parent
 STORAGE_DIR = settings.storage_dir
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)
-DB_URL = settings.async_dsn
-
-engine = create_async_engine(DB_URL)
-async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
 
 
 async def list_files() -> list[StoredFile]:
-    async with async_session_maker() as session:
+    async with async_session_factory() as session:
         result = await session.execute(select(StoredFile).order_by(StoredFile.created_at.desc()))
         return list(result.scalars().all())
 
 
 async def list_alerts() -> list[Alert]:
-    async with async_session_maker() as session:
+    async with async_session_factory() as session:
         result = await session.execute(select(Alert).order_by(Alert.created_at.desc()))
         return list(result.scalars().all())
 
 
 async def get_file(file_id: str) -> StoredFile:
-    async with async_session_maker() as session:
+    async with async_session_factory() as session:
         file_item = await session.get(StoredFile, file_id)
         if not file_item:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
@@ -63,7 +59,7 @@ async def create_file(title: str, upload_file: UploadFile) -> StoredFile:
         size=len(content),
         processing_status=ProcessingStatus.UPLOADED,
     )
-    async with async_session_maker() as session:
+    async with async_session_factory() as session:
         session.add(file_item)
         await session.commit()
         await session.refresh(file_item)
@@ -71,7 +67,7 @@ async def create_file(title: str, upload_file: UploadFile) -> StoredFile:
 
 
 async def update_file(file_id: str, title: str) -> StoredFile:
-    async with async_session_maker() as session:
+    async with async_session_factory() as session:
         file_item = await session.get(StoredFile, file_id)
         if not file_item:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
@@ -82,7 +78,7 @@ async def update_file(file_id: str, title: str) -> StoredFile:
 
 
 async def delete_file(file_id: str) -> None:
-    async with async_session_maker() as session:
+    async with async_session_factory() as session:
         file_item = await session.get(StoredFile, file_id)
         if not file_item:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
@@ -103,7 +99,7 @@ async def get_file_path(file_id: str) -> tuple[StoredFile, Path]:
 
 async def create_alert(file_id: str, level: str, message: str) -> Alert:
     alert = Alert(file_id=file_id, level=level, message=message)
-    async with async_session_maker() as session:
+    async with async_session_factory() as session:
         session.add(alert)
         await session.commit()
         await session.refresh(alert)

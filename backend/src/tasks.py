@@ -1,15 +1,16 @@
 import asyncio
-import os
+
 from celery import Celery
-from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+
+from src.core.config import settings
+from src.db.alert import Alert
+from src.db.file import StoredFile
+from src.db.session import async_session_factory
 from src.domain.alert_rules import build_alert
 from src.domain.enums import ProcessingStatus, ScanStatus
 from src.domain.metadata import ContentKind, ContentStats, build_metadata, detect_content_kind
 from src.domain.scan_rules import FileFacts, scan
-from src.models import Alert, StoredFile
-from src.service import STORAGE_DIR, DB_URL
 
-REDIS_URL = os.environ.get("REDIS_URL", "redis://backend-redis:6379/0")
 _worker_loop: asyncio.AbstractEventLoop | None = None
 
 
@@ -21,9 +22,7 @@ def run_in_worker_loop(coroutine):
     return _worker_loop.run_until_complete(coroutine)
 
 
-celery_app = Celery("file_tasks", broker=REDIS_URL, backend=REDIS_URL)
-engine = create_async_engine(DB_URL)
-async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
+celery_app = Celery("file_tasks", broker=settings.redis_url, backend=settings.redis_url)
 
 
 def _file_facts(file_item: StoredFile) -> FileFacts:
@@ -35,7 +34,7 @@ def _file_facts(file_item: StoredFile) -> FileFacts:
 
 
 async def _scan_file_for_threats(file_id: str) -> None:
-    async with async_session_maker() as session:
+    async with async_session_factory() as session:
         file_item = await session.get(StoredFile, file_id)
         if not file_item:
             return
@@ -52,12 +51,12 @@ async def _scan_file_for_threats(file_id: str) -> None:
 
 
 async def _extract_file_metadata(file_id: str) -> None:
-    async with async_session_maker() as session:
+    async with async_session_factory() as session:
         file_item = await session.get(StoredFile, file_id)
         if not file_item:
             return
 
-        stored_path = STORAGE_DIR / file_item.stored_name
+        stored_path = settings.storage_dir / file_item.stored_name
         if not stored_path.exists():
             file_item.processing_status = ProcessingStatus.FAILED
             file_item.scan_status = file_item.scan_status or ScanStatus.FAILED
@@ -84,7 +83,7 @@ async def _extract_file_metadata(file_id: str) -> None:
 
 
 async def _send_file_alert(file_id: str) -> None:
-    async with async_session_maker() as session:
+    async with async_session_factory() as session:
         file_item = await session.get(StoredFile, file_id)
         if not file_item:
             return
