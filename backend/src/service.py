@@ -11,9 +11,6 @@ from src.db.file import StoredFile
 from src.db.session import async_session_factory
 from src.domain.enums import ProcessingStatus
 
-
-
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 STORAGE_DIR = settings.storage_dir
 STORAGE_DIR.mkdir(parents=True, exist_ok=True)

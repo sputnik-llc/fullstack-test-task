@@ -25,3 +25,13 @@ dev = [
 pythonpath = ["."]
 testpaths = ["tests"]
 
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["migrations/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/env.py" = ["F401"]

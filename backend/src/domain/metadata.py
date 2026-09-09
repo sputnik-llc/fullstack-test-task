@@ -20,7 +20,6 @@ def detect_content_kind(mime_type: str) -> ContentKind:
 
 @dataclass(frozen=True, slots=True)
 class ContentStats:
-
     line_count: int | None = None
     char_count: int | None = None
     pdf_page_count: int | None = None

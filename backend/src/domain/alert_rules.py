@@ -10,9 +10,9 @@ class AlertDraft:
 
 
 def build_alert(
-        processing_status: ProcessingStatus,
-        requires_attention: bool,
-        scan_details: str | None,
+    processing_status: ProcessingStatus,
+    requires_attention: bool,
+    scan_details: str | None,
 ) -> AlertDraft:
     if processing_status is ProcessingStatus.FAILED:
         return AlertDraft(AlertLevel.CRITICAL, "File processing failed")
