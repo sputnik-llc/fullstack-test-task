@@ -1,9 +1,14 @@
 import { apiUrl } from "@/shared/api/config";
 import { apiRequest } from "@/shared/api/http";
-import type { FileItem } from "../model/types";
+import type { FilePage } from "../model/types";
 
-export function listFiles(signal?: AbortSignal): Promise<FileItem[]> {
-  return apiRequest<FileItem[]>("/files", {
+export function listFiles(
+  { limit, cursor }: { limit: number; cursor: string | null },
+  signal?: AbortSignal,
+): Promise<FilePage> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (cursor !== null) params.set("cursor", cursor);
+  return apiRequest<FilePage>(`/files?${params}`, {
     signal,
     cache: "no-store",
     errorMessage: "Не удалось загрузить файлы",

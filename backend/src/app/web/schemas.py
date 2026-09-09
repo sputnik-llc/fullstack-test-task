@@ -28,6 +28,11 @@ class FileItem(BaseModel):
         return self.scan_status == ScanStatus.SUSPICIOUS
 
 
+class FilePageResponse(BaseModel):
+    items: list[FileItem]
+    next_cursor: str | None
+
+
 class FileUpdate(BaseModel):
     title: str
 

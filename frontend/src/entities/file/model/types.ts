@@ -18,3 +18,8 @@ export type FileItem = {
   created_at: string;
   updated_at: string;
 };
+
+export type FilePage = {
+  items: FileItem[];
+  next_cursor: string | null;
+};

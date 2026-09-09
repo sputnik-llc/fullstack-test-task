@@ -1,7 +1,8 @@
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.models import StoredFile
+from app.domain.pagination import FileCursor
 
 
 class FileRepository:
@@ -12,11 +13,18 @@ class FileRepository:
         async with self.session_factory() as session:
             return await session.get(StoredFile, file_id)
 
-    async def list(self) -> list[StoredFile]:
-        async with self.session_factory() as session:
-            result = await session.execute(
-                select(StoredFile).order_by(StoredFile.created_at.desc())
+    async def list(self, *, limit: int, cursor: FileCursor | None) -> list[StoredFile]:
+        statement = (
+            select(StoredFile)
+            .order_by(StoredFile.created_at.desc(), StoredFile.id.desc())
+            .limit(limit)
+        )
+        if cursor is not None:
+            statement = statement.where(
+                tuple_(StoredFile.created_at, StoredFile.id) < (cursor.created_at, cursor.id)
             )
+        async with self.session_factory() as session:
+            result = await session.execute(statement)
             return list(result.scalars().all())
 
     async def save(self, file_item: StoredFile) -> None:

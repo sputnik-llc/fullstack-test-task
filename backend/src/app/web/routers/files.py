@@ -1,16 +1,23 @@
-from fastapi import APIRouter, File, Form, UploadFile, status
+from fastapi import APIRouter, File, Form, Query, UploadFile, status
 
+from app.domain.pagination import DEFAULT_FILE_PAGE_SIZE, MAX_FILE_PAGE_SIZE
 from app.web.dependencies import FileServiceDependency
+from app.web.pagination import decode_file_cursor, encode_file_cursor
 from app.web.responses import FileDownloadResponse
-from app.web.schemas import FileItem, FileUpdate
+from app.web.schemas import FileItem, FilePageResponse, FileUpdate
 from app.worker.tasks import process_file
 
 router = APIRouter(prefix="/files")
 
 
-@router.get("", response_model=list[FileItem])
-async def list_files_view(service: FileServiceDependency):
-    return await service.list_files()
+@router.get("", response_model=FilePageResponse)
+async def list_files_view(
+    service: FileServiceDependency,
+    limit: int = Query(default=DEFAULT_FILE_PAGE_SIZE, ge=1, le=MAX_FILE_PAGE_SIZE),
+    cursor: str | None = Query(default=None, max_length=512),
+):
+    page = await service.list_files(limit=limit, cursor=decode_file_cursor(cursor))
+    return {"items": page.items, "next_cursor": encode_file_cursor(page.next_cursor)}
 
 
 @router.post(

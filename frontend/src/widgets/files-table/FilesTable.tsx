@@ -8,15 +8,25 @@ import { formatScanDetails } from "@/entities/file/lib/scan";
 import { formatDate } from "@/shared/lib/date";
 import { formatSize } from "@/shared/lib/file-size";
 
-type Props = { files: FileItem[]; isLoading: boolean; downloadsEnabled?: boolean };
+type Props = {
+  files: FileItem[];
+  isLoading: boolean;
+  downloadsEnabled?: boolean;
+  pagination?: {
+    page: number;
+    hasNext: boolean;
+    onNext: () => void;
+    onPrevious: () => void;
+  };
+};
 
-export function FilesTable({ files, isLoading, downloadsEnabled = true }: Props) {
+export function FilesTable({ files, isLoading, downloadsEnabled = true, pagination }: Props) {
   return (
     <Card className="shadow-sm border-0 mb-4">
       <Card.Header className="bg-white border-0 pt-4 px-4">
         <div className="d-flex justify-content-between align-items-center">
           <h2 className="h5 mb-0">Файлы</h2>
-          <Badge bg="secondary">{files.length}</Badge>
+          <Badge bg="secondary">{pagination ? "На странице: " : ""}{files.length}</Badge>
         </div>
       </Card.Header>
       <Card.Body className="px-4 pb-4">
@@ -43,7 +53,7 @@ export function FilesTable({ files, isLoading, downloadsEnabled = true }: Props)
                 {files.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="text-center py-4 text-secondary">
-                      Файлы пока не загружены
+                      {pagination && pagination.page > 1 ? "На этой странице нет файлов" : "Файлы пока не загружены"}
                     </td>
                   </tr>
                 ) : (
@@ -87,6 +97,19 @@ export function FilesTable({ files, isLoading, downloadsEnabled = true }: Props)
           </div>
         )}
       </Card.Body>
+      {pagination ? (
+        <Card.Footer className="bg-white border-0 px-4 pb-4">
+          <nav aria-label="Страницы файлов" className="d-flex align-items-center justify-content-between gap-3">
+            <Button variant="outline-secondary" disabled={isLoading || pagination.page === 1} onClick={pagination.onPrevious}>
+              Назад
+            </Button>
+            <span aria-live="polite">Страница {pagination.page}</span>
+            <Button variant="outline-secondary" disabled={isLoading || !pagination.hasNext} onClick={pagination.onNext}>
+              Далее
+            </Button>
+          </nav>
+        </Card.Footer>
+      ) : null}
     </Card>
 
   );

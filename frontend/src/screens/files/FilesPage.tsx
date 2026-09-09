@@ -9,7 +9,7 @@ import { useFilesPage } from "./model/useFilesPage";
 export function FilesPage() {
   const {
     files, alerts, isLoading, errorMessage, refresh, showUploadModal,
-    openUploadModal, closeUploadModal, onUploaded,
+    openUploadModal, closeUploadModal, onUploaded, pagination,
   } = useFilesPage();
 
   return (
@@ -43,7 +43,7 @@ export function FilesPage() {
             </Alert>
           ) : null}
 
-          <FilesTable files={files} isLoading={isLoading} />
+          <FilesTable files={files} isLoading={isLoading} pagination={pagination} />
           <AlertsTable alerts={alerts} isLoading={isLoading} />
         </Col>
       </Row>

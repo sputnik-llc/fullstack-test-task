@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.db.models import StoredFile
 from app.domain.errors import EmptyFile, FileAlreadyExists, FileNotFound, StoredFileMissing
+from app.domain.pagination import MAX_FILE_PAGE_SIZE, FileCursor, FilePage
 from app.domain.processing import ProcessingStatus
 from app.repositories.files import FileRepository
 from app.storage.s3 import FileStream, S3FileStorage
@@ -18,8 +19,16 @@ class FileService:
         self.repository = repository
         self.storage = storage
 
-    async def list_files(self) -> list[StoredFile]:
-        return await self.repository.list()
+    async def list_files(self, *, limit: int, cursor: FileCursor | None = None) -> FilePage:
+        if not 1 <= limit <= MAX_FILE_PAGE_SIZE:
+            raise ValueError(f"File page size must be between 1 and {MAX_FILE_PAGE_SIZE}")
+        files = await self.repository.list(limit=limit + 1, cursor=cursor)
+        items = files[:limit]
+        next_cursor = None
+        if len(files) > limit:
+            last = items[-1]
+            next_cursor = FileCursor(created_at=last.created_at, id=last.id)
+        return FilePage(items=items, next_cursor=next_cursor)
 
     async def get_file(self, file_id: str) -> StoredFile:
         file_item = await self.repository.get(file_id)
