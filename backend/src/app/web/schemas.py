@@ -2,8 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, computed_field
 
-from app.domain.processing import ProcessingStatus
 from app.domain.alerts import AlertLevel
+from app.domain.processing import ProcessingStatus
 from app.domain.scan import ScanStatus
 
 

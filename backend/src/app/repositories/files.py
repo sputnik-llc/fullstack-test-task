@@ -14,7 +14,9 @@ class FileRepository:
 
     async def list(self) -> list[StoredFile]:
         async with self.session_factory() as session:
-            result = await session.execute(select(StoredFile).order_by(StoredFile.created_at.desc()))
+            result = await session.execute(
+                select(StoredFile).order_by(StoredFile.created_at.desc())
+            )
             return list(result.scalars().all())
 
     async def save(self, file_item: StoredFile) -> None:

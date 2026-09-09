@@ -7,14 +7,14 @@ from app.domain.scan import ScanReason, ScanStatus, format_scan_reasons
 from app.repositories.alerts import AlertRepository
 from app.repositories.files import FileRepository
 from app.services.analyzer import FileAnalyzer
-from app.storage.local import LocalFileStorage
+from app.storage.s3 import S3FileStorage
 
 
 class FileProcessor:
     def __init__(
         self,
         repository: FileRepository,
-        storage: LocalFileStorage,
+        storage: S3FileStorage,
         analyzer: FileAnalyzer,
         alerts: AlertRepository,
     ) -> None:
@@ -31,7 +31,7 @@ class FileProcessor:
         file_item.processing_status = ProcessingStatus.PROCESSING
         await self.repository.save(file_item)
 
-        if not self.storage.exists(file_item.content_hash):
+        if not await self.storage.exists(file_item.content_hash):
             file_item.processing_status = ProcessingStatus.FAILED
             file_item.scan_status = file_item.scan_status or ScanStatus.FAILED
             file_item.scan_details = [ScanReason.STORED_FILE_NOT_FOUND]
@@ -46,7 +46,7 @@ class FileProcessor:
         )
         file_item.scan_details = threats
         file_item.scan_status = ScanStatus.SUSPICIOUS if threats else ScanStatus.CLEAN
-        file_item.metadata_json = self.analyzer.extract_metadata(
+        file_item.metadata_json = await self.analyzer.extract_metadata(
             file_item.content_hash,
             original_name=file_item.original_name,
             size=file_item.size,
@@ -62,7 +62,9 @@ class FileProcessor:
             message = "File processing failed"
         elif file_item.scan_details:
             level = AlertLevel.WARNING
-            details = format_scan_reasons(file_item.scan_details, Path(file_item.original_name).suffix.lower())
+            details = format_scan_reasons(
+                file_item.scan_details, Path(file_item.original_name).suffix.lower()
+            )
             message = f"File requires attention: {details}"
         else:
             level = AlertLevel.INFO

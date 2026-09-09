@@ -4,12 +4,17 @@ services:
     command: ["web", "--reload"]
     container_name: backend
     volumes:
-      - ./backend:/backend
+      - ./backend/src:/backend/src
     env_file: ".env.dev"
     ports:
       - "8000:8000"
     depends_on:
-      - backend-db
+      backend-db:
+        condition: service_started
+      backend-redis:
+        condition: service_started
+      backend-minio:
+        condition: service_healthy
 
   backend-worker:
     build: ./backend
@@ -17,9 +22,14 @@ services:
     container_name: backend-worker
     env_file: ".env.dev"
     volumes:
-      - ./backend:/backend
+      - ./backend/src:/backend/src
     depends_on:
-      - backend-db
+      backend-db:
+        condition: service_started
+      backend-redis:
+        condition: service_started
+      backend-minio:
+        condition: service_healthy
 
   backend-db:
     image: postgres:latest
@@ -34,6 +44,21 @@ services:
     image: redis:latest
     container_name: backend-redis
 
+  backend-minio:
+    image: minio/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    env_file: ".env.dev"
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - backend-minio-volume:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   frontend:
     build:
       context: ./frontend
@@ -44,3 +69,4 @@ services:
 
 volumes:
   backend-db-volume:
+  backend-minio-volume:

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, File, Form, UploadFile, status
-from fastapi.responses import FileResponse
 
 from app.web.dependencies import FileServiceDependency
+from app.web.responses import FileDownloadResponse
 from app.web.schemas import FileItem, FileUpdate
 from app.worker.tasks import process_file
 
@@ -17,7 +17,9 @@ async def list_files_view(service: FileServiceDependency):
     "",
     response_model=FileItem,
     status_code=status.HTTP_201_CREATED,
-    responses={status.HTTP_409_CONFLICT: {"description": "A file with the same content already exists"}},
+    responses={
+        status.HTTP_409_CONFLICT: {"description": "A file with the same content already exists"}
+    },
 )
 async def create_file_view(
     service: FileServiceDependency,
@@ -45,9 +47,9 @@ async def update_file_view(
 
 @router.get("/{file_id}/download")
 async def download_file(file_id: str, service: FileServiceDependency):
-    file_item, stored_path = await service.get_file_path(file_id)
-    return FileResponse(
-        path=stored_path,
+    file_item, stream = await service.open_file(file_id)
+    return FileDownloadResponse(
+        stream=stream,
         media_type=file_item.mime_type,
         filename=file_item.original_name,
     )

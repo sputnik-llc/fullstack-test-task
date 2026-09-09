@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, JSON, String, UniqueConstraint, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -20,7 +20,9 @@ class StoredFile(Base):
     content_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     mime_type: Mapped[str] = mapped_column(String(255), nullable=False)
     size: Mapped[int] = mapped_column(Integer, nullable=False)
-    processing_status: Mapped[str] = mapped_column(String(50), nullable=False, default=ProcessingStatus.UPLOADED)
+    processing_status: Mapped[str] = mapped_column(
+        String(50), nullable=False, default=ProcessingStatus.UPLOADED
+    )
     scan_status: Mapped[str | None] = mapped_column(String(50), nullable=True)
     scan_details: Mapped[list[str] | None] = mapped_column(ARRAY(String(500)), nullable=True)
     metadata_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
@@ -39,7 +41,9 @@ class StoredFile(Base):
 
 class Alert(Base):
     __tablename__ = "alerts"
-    __table_args__ = (UniqueConstraint("file_id", "level", "message", name="uq_alert_file_level_message"),)
+    __table_args__ = (
+        UniqueConstraint("file_id", "level", "message", name="uq_alert_file_level_message"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     file_id: Mapped[str] = mapped_column(String(36), ForeignKey("files.id"), nullable=False)

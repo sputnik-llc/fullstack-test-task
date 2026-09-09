@@ -1,14 +1,24 @@
+from asyncio import Runner
+from contextlib import AsyncExitStack
 from typing import ClassVar
 
+from aiobotocore.session import AioSession
 from celery import Task
 
-from app.config import DB_URL, STORAGE_DIR
+from app.config import (
+    DB_URL,
+    S3_ACCESS_KEY_ID,
+    S3_BUCKET,
+    S3_CLIENT_CONFIG,
+    S3_ENDPOINT_URL,
+    S3_SECRET_ACCESS_KEY,
+)
 from app.db.database import Database
 from app.repositories.alerts import AlertRepository
 from app.repositories.files import FileRepository
 from app.services.analyzer import FileAnalyzer
 from app.services.processor import FileProcessor
-from app.storage.local import LocalFileStorage
+from app.storage.s3 import S3FileStorage
 from app.worker.worker import Worker
 
 
@@ -20,7 +30,9 @@ class WorkerTask(Task):
     def worker(self) -> Worker:
         worker = WorkerTask._worker
         if worker is None:
-            raise RuntimeError("Worker is not initialized: initialize_worker must run at process startup")
+            raise RuntimeError(
+                "Worker is not initialized: initialize_worker must run at process startup"
+            )
         return worker
 
 
@@ -28,13 +40,35 @@ def initialize_worker(**kwargs: object) -> None:
     if WorkerTask._worker is not None:
         return
 
-    database = Database(DB_URL)
-    files = FileRepository(database.session_factory)
-    alerts = AlertRepository(database.session_factory)
-    storage = LocalFileStorage(STORAGE_DIR)
-    analyzer = FileAnalyzer(storage)
-    processor = FileProcessor(repository=files, storage=storage, analyzer=analyzer, alerts=alerts)
-    WorkerTask._worker = Worker(database=database, processor=processor)
+    runner = Runner()
+    resources = AsyncExitStack()
+    try:
+        database = Database(DB_URL)
+        resources.push_async_callback(database.close)
+        session = AioSession()
+        client = runner.run(
+            resources.enter_async_context(
+                session.create_client(
+                    "s3",
+                    endpoint_url=S3_ENDPOINT_URL,
+                    aws_access_key_id=S3_ACCESS_KEY_ID,
+                    aws_secret_access_key=S3_SECRET_ACCESS_KEY,
+                    config=S3_CLIENT_CONFIG,
+                )
+            )
+        )
+        files = FileRepository(database.session_factory)
+        alerts = AlertRepository(database.session_factory)
+        storage = S3FileStorage(client=client, bucket=S3_BUCKET)
+        analyzer = FileAnalyzer(storage)
+        processor = FileProcessor(
+            repository=files, storage=storage, analyzer=analyzer, alerts=alerts
+        )
+        WorkerTask._worker = Worker(processor=processor, runner=runner, resources=resources)
+    except BaseException:
+        with runner:
+            runner.run(resources.aclose())
+        raise
 
 
 def shutdown_worker(**kwargs: object) -> None:
