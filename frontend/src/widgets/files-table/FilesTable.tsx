@@ -8,16 +8,13 @@ import { formatScanDetails } from "@/entities/file/lib/scan";
 import { formatDate } from "@/shared/lib/date";
 import { formatSize } from "@/shared/lib/file-size";
 
+import { PageNavigation, type Pagination } from "@/shared/ui/PageNavigation";
+
 type Props = {
   files: FileItem[];
   isLoading: boolean;
   downloadsEnabled?: boolean;
-  pagination?: {
-    page: number;
-    hasNext: boolean;
-    onNext: () => void;
-    onPrevious: () => void;
-  };
+  pagination?: Pagination;
 };
 
 export function FilesTable({ files, isLoading, downloadsEnabled = true, pagination }: Props) {
@@ -99,15 +96,7 @@ export function FilesTable({ files, isLoading, downloadsEnabled = true, paginati
       </Card.Body>
       {pagination ? (
         <Card.Footer className="bg-white border-0 px-4 pb-4">
-          <nav aria-label="Страницы файлов" className="d-flex align-items-center justify-content-between gap-3">
-            <Button variant="outline-secondary" disabled={isLoading || pagination.page === 1} onClick={pagination.onPrevious}>
-              Назад
-            </Button>
-            <span aria-live="polite">Страница {pagination.page}</span>
-            <Button variant="outline-secondary" disabled={isLoading || !pagination.hasNext} onClick={pagination.onNext}>
-              Далее
-            </Button>
-          </nav>
+          <PageNavigation {...pagination} isLoading={isLoading} label="Страницы файлов" />
         </Card.Footer>
       ) : null}
     </Card>

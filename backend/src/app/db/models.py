@@ -43,6 +43,7 @@ class StoredFile(Base):
 class Alert(Base):
     __tablename__ = "alerts"
     __table_args__ = (
+        Index("ix_alerts_created_at_id", "created_at", "id"),
         UniqueConstraint("file_id", "level", "message", name="uq_alert_file_level_message"),
     )
 

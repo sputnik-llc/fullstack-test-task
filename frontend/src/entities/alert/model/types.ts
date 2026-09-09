@@ -7,3 +7,8 @@ export type AlertItem = {
   message: string;
   created_at: string;
 };
+
+export type AlertPage = {
+  items: AlertItem[];
+  next_cursor: string | null;
+};

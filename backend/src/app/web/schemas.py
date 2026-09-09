@@ -45,3 +45,8 @@ class AlertItem(BaseModel):
     level: AlertLevel
     message: str
     created_at: datetime
+
+
+class AlertPageResponse(BaseModel):
+    items: list[AlertItem]
+    next_cursor: str | None

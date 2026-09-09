@@ -8,8 +8,8 @@ import { useFilesPage } from "./model/useFilesPage";
 
 export function FilesPage() {
   const {
-    files, alerts, isLoading, errorMessage, refresh, showUploadModal,
-    openUploadModal, closeUploadModal, onUploaded, pagination,
+    files, alerts, refresh, showUploadModal,
+    openUploadModal, closeUploadModal, onUploaded,
   } = useFilesPage();
 
   return (
@@ -37,14 +37,17 @@ export function FilesPage() {
             </Card.Body>
           </Card>
 
-          {errorMessage ? (
+          {files.errorMessage ? (
             <Alert variant="danger" className="shadow-sm">
-              {errorMessage}
+              {files.errorMessage}
             </Alert>
           ) : null}
 
-          <FilesTable files={files} isLoading={isLoading} pagination={pagination} />
-          <AlertsTable alerts={alerts} isLoading={isLoading} />
+          <FilesTable files={files.items} isLoading={files.isLoading} pagination={files.pagination} />
+          {alerts.errorMessage ? (
+            <Alert variant="danger" className="shadow-sm">{alerts.errorMessage}</Alert>
+          ) : null}
+          <AlertsTable alerts={alerts.items} isLoading={alerts.isLoading} pagination={alerts.pagination} />
         </Col>
       </Row>
       <UploadFileModal
