@@ -1,3 +1,4 @@
+import logging
 from asyncio import Runner
 from contextlib import AsyncExitStack
 from typing import ClassVar
@@ -20,6 +21,8 @@ from app.services.analyzer import FileAnalyzer
 from app.services.processor import FileProcessor
 from app.storage.s3 import S3FileStorage
 from app.worker.worker import Worker
+
+logger = logging.getLogger(__name__)
 
 
 class WorkerTask(Task):

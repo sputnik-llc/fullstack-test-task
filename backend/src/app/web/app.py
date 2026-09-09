@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
@@ -21,6 +22,8 @@ from app.services.files import FileService
 from app.storage.s3 import S3FileStorage
 from app.web.errors import register_file_exception_handlers
 from app.web.routers import alerts, files
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
