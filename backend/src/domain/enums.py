@@ -9,6 +9,7 @@ class ProcessingStatus(StrEnum):
 
 
 class ScanStatus(StrEnum):
+    PENDING = "pending"
     CLEAN = "clean"
     SUSPICIOUS = "suspicious"
     FAILED = "failed"

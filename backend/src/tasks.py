@@ -59,7 +59,8 @@ async def _extract_file_metadata(file_id: str) -> None:
         stored_path = settings.storage_dir / file_item.stored_name
         if not stored_path.exists():
             file_item.processing_status = ProcessingStatus.FAILED
-            file_item.scan_status = file_item.scan_status or ScanStatus.FAILED
+            if file_item.scan_status == ScanStatus.PENDING:
+                file_item.scan_status = ScanStatus.FAILED
             file_item.scan_details = "stored file not found during metadata extraction"
             await session.commit()
             send_file_alert.delay(file_id)
