@@ -20,6 +20,7 @@ from app.repositories.files import FileRepository
 from app.services.analyzer import FileAnalyzer
 from app.services.processor import FileProcessor
 from app.storage.s3 import S3FileStorage
+from app.worker.request import FileProcessingRequest
 from app.worker.worker import Worker
 
 logger = logging.getLogger(__name__)
@@ -27,6 +28,7 @@ logger = logging.getLogger(__name__)
 
 class WorkerTask(Task):
     abstract = True
+    Request = FileProcessingRequest
     _worker: ClassVar[Worker | None] = None
 
     def on_retry(
