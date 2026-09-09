@@ -29,6 +29,20 @@ class WorkerTask(Task):
     abstract = True
     _worker: ClassVar[Worker | None] = None
 
+    def on_retry(
+        self,
+        exc: Exception,
+        task_id: str,
+        args: tuple[object, ...],
+        kwargs: dict[str, object],
+        einfo: object,
+    ) -> None:
+        logger.warning(
+            "Task failed; retry scheduled",
+            exc_info=(type(exc), exc, exc.__traceback__),
+            extra={"event_data": {"task_id": task_id, "task_name": self.name}},
+        )
+
     @property
     def worker(self) -> Worker:
         worker = WorkerTask._worker

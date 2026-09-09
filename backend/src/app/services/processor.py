@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 from app.db.models import StoredFile
@@ -8,6 +9,8 @@ from app.repositories.alerts import AlertRepository
 from app.repositories.files import FileRepository
 from app.services.analyzer import FileAnalyzer
 from app.storage.s3 import S3FileStorage
+
+logger = logging.getLogger(__name__)
 
 
 class FileProcessor:
@@ -55,6 +58,7 @@ class FileProcessor:
         file_item.processing_status = ProcessingStatus.PROCESSED
         await self.repository.save(file_item)
         await self._create_alert(file_item)
+        logger.debug("File processed successfully", extra={"event_data": {"file_id": file_id}})
 
     async def _create_alert(self, file_item: StoredFile) -> None:
         if file_item.processing_status == ProcessingStatus.FAILED:
