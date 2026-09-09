@@ -81,9 +81,11 @@ class FileService:
             file_item = await session.get(StoredFile, file_id)
             if not file_item:
                 raise FileNotFound(file_id)
-            await self.storage.delete(file_item.content_hash)
+            # Пока сначала коммитим удаление из БД: лучше мусорный файл в S3,
+            # чем запись со ссылкой на уже удалённый файл.
             await session.delete(file_item)
             await session.commit()
+        await self.storage.delete(file_item.content_hash)
 
     async def open_file(self, file_id: str) -> tuple[StoredFile, FileStream]:
         file_item = await self.get_file(file_id)
