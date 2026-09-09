@@ -45,6 +45,8 @@ class FileService:
         file_id = str(uuid4())
         content_hash = sha256(content).hexdigest()
         suffix = Path(original_name or "").suffix
+        # TODO: Вынести SQL и работу с сессией в репозиторий — сейчас слои смешаны.
+        # Порядок INSERT → запись S3 → commit оставить под управлением сервиса.
         statement = (
             insert(StoredFile)
             .values(
@@ -72,6 +74,7 @@ class FileService:
         return file_item
 
     async def update_file(self, file_id: str, title: str) -> StoredFile:
+        # TODO: Вынести UPDATE RETURNING и работу с сессией в репозиторий.
         async with self.repository.session_factory() as session:
             result = await session.execute(
                 update(StoredFile)
@@ -86,6 +89,8 @@ class FileService:
             return file_item
 
     async def delete_file(self, file_id: str) -> None:
+        # TODO: Вынести чтение и удаление записи в репозиторий; в сервисе сохранить
+        # порядок: commit удаления из БД → удаление объекта S3.
         async with self.repository.session_factory() as session:
             file_item = await session.get(StoredFile, file_id)
             if not file_item:
