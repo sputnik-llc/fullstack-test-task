@@ -3,7 +3,7 @@ import { listAlerts } from "@/entities/alert/api/alerts.api";
 import { listFiles } from "@/entities/file/api/files.api";
 import { useCursorPagination } from "@/shared/model/useCursorPagination";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 const loadFiles = (cursor: string | null, signal: AbortSignal) =>
   listFiles({ limit: PAGE_SIZE, cursor }, signal);
 const loadAlerts = (cursor: string | null, signal: AbortSignal) =>
