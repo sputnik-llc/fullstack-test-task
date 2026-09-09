@@ -5,11 +5,15 @@ services:
     container_name: backend
     volumes:
       - ./backend:/backend
+      - backend-storage:/backend/storage
     env_file: ".env.dev"
     ports:
       - "8000:8000"
     depends_on:
-      - backend-db
+      backend-db:
+        condition: service_healthy
+      backend-redis:
+        condition: service_healthy
 
   backend-worker:
     build: ./backend
@@ -18,8 +22,12 @@ services:
     env_file: ".env.dev"
     volumes:
       - ./backend:/backend
+      - backend-storage:/backend/storage
     depends_on:
-      - backend-db
+      backend-db:
+        condition: service_healthy
+      backend-redis:
+        condition: service_healthy
 
   backend-db:
     image: postgres:latest
@@ -29,10 +37,20 @@ services:
     env_file: ".env.dev"
     volumes:
       - backend-db-volume:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB -p 5433"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
   backend-redis:
     image: redis:latest
     container_name: backend-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
   frontend:
     build:
@@ -41,6 +59,9 @@ services:
     container_name: frontend
     ports:
       - "3000:3000"
+    depends_on:
+      - backend
 
 volumes:
   backend-db-volume:
+  backend-storage:
