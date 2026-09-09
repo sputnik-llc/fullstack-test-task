@@ -51,12 +51,10 @@
 3. (Дополнительно) Разбейте логику фронтенда на слои;
 
 **Запуск:**
-1. ```docker compose -f docker-compose.dev.yml up --build```
+1. ```docker compose -f docker-compose.dev.yml up```
 2. ```docker exec -it backend alembic upgrade head```
 
 
 **Открыть фронт:** ```http://localhost:3000/test``` 
 
 **Открыть бэк:** ```http://localhost:8000/docs```
-
-**MinIO:** консоль — `http://localhost:9001`, учётные данные для разработки — в `.env.dev`. Bucket создаётся одноразовым сервисом `backend-storage-init` в Compose;
