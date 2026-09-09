@@ -1,6 +1,6 @@
 # Бэкенд
 
-Из каталога `backend`, с настроенными подключениями к PostgreSQL, Redis и MinIO:
+Из каталога `backend`, с настроенными подключениями к PostgreSQL, Redis и MinIO и созданным bucket (в Compose это делает `backend-storage-init`):
 
 ```bash
 uv sync --locked

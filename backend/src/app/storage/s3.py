@@ -21,17 +21,6 @@ class S3FileStorage:
         self.client = client
         self.bucket = bucket
 
-    async def ensure_bucket(self) -> None:
-        try:
-            await self.client.head_bucket(Bucket=self.bucket)
-        except ClientError as error:
-            if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") != 404:
-                raise
-            try:
-                await self.client.create_bucket(Bucket=self.bucket)
-            except self.client.exceptions.BucketAlreadyOwnedByYou:
-                pass
-
     async def exists(self, key: str) -> bool:
         try:
             await self.client.head_object(Bucket=self.bucket, Key=key)

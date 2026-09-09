@@ -28,4 +28,4 @@
 
 **Открыть бэк:** ```http://localhost:8000/docs```
 
-**MinIO:** консоль — `http://localhost:9001`, учётные данные для разработки — в `.env.dev`. Bucket создаётся при запуске API; скачивание идёт через API.
+**MinIO:** консоль — `http://localhost:9001`, учётные данные для разработки — в `.env.dev`. Bucket создаётся одноразовым сервисом `backend-storage-init` в Compose; скачивание идёт через API.

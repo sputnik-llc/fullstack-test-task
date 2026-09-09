@@ -39,7 +39,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             )
         )
         storage = S3FileStorage(client=client, bucket=S3_BUCKET)
-        await storage.ensure_bucket()
         app.state.file_service = FileService(FileRepository(database.session_factory), storage)
         app.state.alert_service = AlertService(AlertRepository(database.session_factory))
         yield

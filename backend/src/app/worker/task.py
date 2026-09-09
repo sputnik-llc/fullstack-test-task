@@ -46,6 +46,8 @@ def initialize_worker(**kwargs: object) -> None:
         database = Database(DB_URL)
         resources.push_async_callback(database.close)
         session = AioSession()
+        # Да, ради S3 тут целый огород с Runner и контекстами. Пока живём так:
+        # Celery синхронный, клиент асинхронный, а переезжать на другой подход сейчас не будем.
         client = runner.run(
             resources.enter_async_context(
                 session.create_client(
