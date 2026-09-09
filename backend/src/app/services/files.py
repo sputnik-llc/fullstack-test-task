@@ -3,11 +3,11 @@ from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import HTTPException, UploadFile, status
 from sqlalchemy import update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.db.models import StoredFile
+from app.domain.errors import EmptyFile, FileAlreadyExists, FileNotFound, StoredFileMissing
 from app.domain.processing import ProcessingStatus
 from app.repositories.files import FileRepository
 from app.storage.s3 import FileStream, S3FileStorage
@@ -24,25 +24,26 @@ class FileService:
     async def get_file(self, file_id: str) -> StoredFile:
         file_item = await self.repository.get(file_id)
         if file_item is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+            raise FileNotFound(file_id)
         return file_item
 
-    async def create_file(self, title: str, upload_file: UploadFile) -> StoredFile:
-        content = await upload_file.read()
+    async def create_file(
+        self, *, title: str, original_name: str | None, mime_type: str | None, content: bytes
+    ) -> StoredFile:
         if not content:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty")
+            raise EmptyFile()
 
         file_id = str(uuid4())
         content_hash = sha256(content).hexdigest()
-        suffix = Path(upload_file.filename or "").suffix
+        suffix = Path(original_name or "").suffix
         statement = (
             insert(StoredFile)
             .values(
                 id=file_id,
                 title=title,
-                original_name=upload_file.filename or file_id,
+                original_name=original_name or file_id,
                 content_hash=content_hash,
-                mime_type=upload_file.content_type
+                mime_type=mime_type
                 or mimetypes.guess_type(f"{file_id}{suffix}")[0]
                 or "application/octet-stream",
                 size=len(content),
@@ -55,10 +56,7 @@ class FileService:
             result = await session.execute(statement)
             file_item = result.scalar_one_or_none()
             if file_item is None:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail={"code": "file_already_exists", "message": "File already exists"},
-                )
+                raise FileAlreadyExists(content_hash)
 
             await self.storage.save_file(filename=content_hash, content=content)
             await session.commit()
@@ -74,7 +72,7 @@ class FileService:
             )
             file_item = result.scalar_one_or_none()
             if file_item is None:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+                raise FileNotFound(file_id)
             await session.commit()
             return file_item
 
@@ -82,7 +80,7 @@ class FileService:
         async with self.repository.session_factory() as session:
             file_item = await session.get(StoredFile, file_id)
             if not file_item:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+                raise FileNotFound(file_id)
             await self.storage.delete(file_item.content_hash)
             await session.delete(file_item)
             await session.commit()
@@ -92,7 +90,5 @@ class FileService:
         try:
             stream = await self.storage.open_file(file_item.content_hash)
         except FileNotFoundError as error:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found"
-            ) from error
+            raise StoredFileMissing(file_id) from error
         return file_item, stream

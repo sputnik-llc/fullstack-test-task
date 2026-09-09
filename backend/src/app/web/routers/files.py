@@ -26,7 +26,12 @@ async def create_file_view(
     title: str = Form(...),
     file: UploadFile = File(...),
 ):
-    file_item = await service.create_file(title=title, upload_file=file)
+    file_item = await service.create_file(
+        title=title,
+        original_name=file.filename,
+        mime_type=file.content_type,
+        content=await file.read(),
+    )
     process_file.delay(file_item.id)
     return file_item
 

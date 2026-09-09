@@ -15,7 +15,7 @@ uv run --env-file ../.env.dev alembic upgrade head
 
 - `cmd` — запуск API и воркера.
 - `web` — FastAPI, роутеры, схемы и зависимости; `lifespan` создаёт сервисы и закрывает БД.
-- `services` — анализатор, обработчики файлов/алертов и HTTP-сервисы.
+- `services` — анализатор, обработчики файлов/алертов и сервисы приложения.
 - `repositories` — запросы и сохранение данных в PostgreSQL.
 - `storage` — чтение, запись и удаление объектов через асинхронный S3-клиент `aiobotocore`.
 - `db` — модели, `Database` и сессии SQLAlchemy.

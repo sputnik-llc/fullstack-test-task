@@ -19,6 +19,7 @@ from app.repositories.files import FileRepository
 from app.services.alerts import AlertService
 from app.services.files import FileService
 from app.storage.s3 import S3FileStorage
+from app.web.errors import register_file_exception_handlers
 from app.web.routers import alerts, files
 
 
@@ -46,6 +47,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     app = FastAPI(lifespan=lifespan)
+    register_file_exception_handlers(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
