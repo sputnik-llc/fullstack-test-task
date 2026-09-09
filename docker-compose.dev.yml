@@ -1,6 +1,8 @@
 services:
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      target: dev
     command: uvicorn src.app:app --host 0.0.0.0 --reload --port 8000
     container_name: backend
     volumes:
@@ -16,7 +18,9 @@ services:
         condition: service_healthy
 
   backend-worker:
-    build: ./backend
+    build:
+      context: ./backend
+      target: dev
     command: [ 'celery', '-A', 'src.tasks.celery_app', 'worker', '-l', 'info' ]
     container_name: backend-worker
     env_file: ".env.dev"

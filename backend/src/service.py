@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
 
 from src.models import Alert, StoredFile
 from src.core.config import settings
+from src.domain.enums import ProcessingStatus
 
 
 
@@ -60,7 +61,7 @@ async def create_file(title: str, upload_file: UploadFile) -> StoredFile:
         stored_name=stored_name,
         mime_type=upload_file.content_type or mimetypes.guess_type(stored_name)[0] or "application/octet-stream",
         size=len(content),
-        processing_status="uploaded",
+        processing_status=ProcessingStatus.UPLOADED,
     )
     async with async_session_maker() as session:
         session.add(file_item)

@@ -1,8 +1,11 @@
 import asyncio
 import os
-from pathlib import Path
 from celery import Celery
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+from src.domain.alert_rules import build_alert
+from src.domain.enums import ProcessingStatus, ScanStatus
+from src.domain.metadata import ContentKind, ContentStats, build_metadata, detect_content_kind
+from src.domain.scan_rules import FileFacts, scan
 from src.models import Alert, StoredFile
 from src.service import STORAGE_DIR, DB_URL
 
@@ -23,28 +26,26 @@ engine = create_async_engine(DB_URL)
 async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
 
 
+def _file_facts(file_item: StoredFile) -> FileFacts:
+    return FileFacts(
+        original_name=file_item.original_name,
+        mime_type=file_item.mime_type,
+        size=file_item.size,
+    )
+
+
 async def _scan_file_for_threats(file_id: str) -> None:
     async with async_session_maker() as session:
         file_item = await session.get(StoredFile, file_id)
         if not file_item:
             return
 
-        file_item.processing_status = "processing"
-        reasons: list[str] = []
-        extension = Path(file_item.original_name).suffix.lower()
+        result = scan(_file_facts(file_item))
 
-        if extension in {".exe", ".bat", ".cmd", ".sh", ".js"}:
-            reasons.append(f"suspicious extension {extension}")
-
-        if file_item.size > 10 * 1024 * 1024:
-            reasons.append("file is larger than 10 MB")
-
-        if extension == ".pdf" and file_item.mime_type not in {"application/pdf", "application/octet-stream"}:
-            reasons.append("pdf extension does not match mime type")
-
-        file_item.scan_status = "suspicious" if reasons else "clean"
-        file_item.scan_details = ", ".join(reasons) if reasons else "no threats found"
-        file_item.requires_attention = bool(reasons)
+        file_item.processing_status = ProcessingStatus.PROCESSING
+        file_item.scan_status = result.status
+        file_item.scan_details = result.details
+        file_item.requires_attention = result.requires_attention
         await session.commit()
 
     extract_file_metadata.delay(file_id)
@@ -58,29 +59,25 @@ async def _extract_file_metadata(file_id: str) -> None:
 
         stored_path = STORAGE_DIR / file_item.stored_name
         if not stored_path.exists():
-            file_item.processing_status = "failed"
-            file_item.scan_status = file_item.scan_status or "failed"
+            file_item.processing_status = ProcessingStatus.FAILED
+            file_item.scan_status = file_item.scan_status or ScanStatus.FAILED
             file_item.scan_details = "stored file not found during metadata extraction"
             await session.commit()
             send_file_alert.delay(file_id)
             return
 
-        metadata = {
-            "extension": Path(file_item.original_name).suffix.lower(),
-            "size_bytes": file_item.size,
-            "mime_type": file_item.mime_type,
-        }
+        facts = _file_facts(file_item)
+        kind = detect_content_kind(facts.mime_type)
+        stats = ContentStats()
 
-        if file_item.mime_type.startswith("text/"):
+        if kind is ContentKind.TEXT:
             content = stored_path.read_text(encoding="utf-8", errors="ignore")
-            metadata["line_count"] = len(content.splitlines())
-            metadata["char_count"] = len(content)
-        elif file_item.mime_type == "application/pdf":
-            content = stored_path.read_bytes()
-            metadata["approx_page_count"] = max(content.count(b"/Type /Page"), 1)
+            stats = ContentStats(line_count=len(content.splitlines()), char_count=len(content))
+        elif kind is ContentKind.PDF:
+            stats = ContentStats(pdf_page_count=stored_path.read_bytes().count(b"/Type /Page"))
 
-        file_item.metadata_json = metadata
-        file_item.processing_status = "processed"
+        file_item.metadata_json = build_metadata(facts, stats)
+        file_item.processing_status = ProcessingStatus.PROCESSED
         await session.commit()
 
     send_file_alert.delay(file_id)
@@ -92,18 +89,13 @@ async def _send_file_alert(file_id: str) -> None:
         if not file_item:
             return
 
-        if file_item.processing_status == "failed":
-            alert = Alert(file_id=file_id, level="critical", message="File processing failed")
-        elif file_item.requires_attention:
-            alert = Alert(
-                file_id=file_id,
-                level="warning",
-                message=f"File requires attention: {file_item.scan_details}",
-            )
-        else:
-            alert = Alert(file_id=file_id, level="info", message="File processed successfully")
+        draft = build_alert(
+            processing_status=ProcessingStatus(file_item.processing_status),
+            requires_attention=file_item.requires_attention,
+            scan_details=file_item.scan_details,
+        )
 
-        session.add(alert)
+        session.add(Alert(file_id=file_id, level=draft.level, message=draft.message))
         await session.commit()
 
 
