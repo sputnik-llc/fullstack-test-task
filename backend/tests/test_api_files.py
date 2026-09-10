@@ -22,7 +22,6 @@ async def test_upload_returns_created_file(client: AsyncClient):
     assert payload["original_name"] == "doc.txt"
     assert payload["size"] == len(TEXT)
     assert payload["mime_type"] == "text/plain"
-    # Обработка ещё не начиналась - оба статуса стартовые.
     assert payload["processing_status"] == "uploaded"
     assert payload["scan_status"] == "pending"
     assert payload["metadata_json"] is None

@@ -87,8 +87,6 @@ class FileService:
         await self._session.delete(file_item)
         await self._session.commit()
 
-        # Блоб удаляем после коммита: при откате транзакции запись осталась
-        # бы в БД, а файл на диске уже пропал.
         await self._storage.delete(stored_name)
 
     async def get_download_target(self, file_id: str) -> tuple[StoredFile, Path]:

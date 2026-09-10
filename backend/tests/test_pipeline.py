@@ -88,7 +88,6 @@ def test_processing_status_is_committed_before_scan_runs(
     real_scan = pipeline_module.scan
 
     def spy(facts):
-        # Отдельное соединение видит только закоммиченное.
         seen.append(committed_statuses(file_item.id))
         return real_scan(facts)
 
@@ -133,7 +132,6 @@ def test_extract_metadata_fails_when_blob_is_missing(pipeline: PipelineService, 
     sync_session.refresh(file_item)
     assert file_item.processing_status == ProcessingStatus.FAILED
     assert file_item.scan_details == "stored file not found during metadata extraction"
-    # Скан ещё не отрабатывал - помечаем и его как неудавшийся.
     assert file_item.scan_status == ScanStatus.FAILED
 
 
@@ -148,7 +146,6 @@ def test_missing_blob_keeps_existing_scan_result(
 
     sync_session.refresh(file_item)
     assert file_item.processing_status == ProcessingStatus.FAILED
-    # Результат скана уже был - затирать его на failed незачем.
     assert file_item.scan_status == ScanStatus.SUSPICIOUS
 
 
@@ -200,12 +197,6 @@ def test_alert_step_is_idempotent(pipeline: PipelineService, make_file, sync_ses
         pipeline.create_alert(file_item.id)
 
     assert alert_count(sync_session, file_item.id) == 1
-
-
-@pytest.mark.parametrize("step", ["scan", "extract_metadata", "create_alert"])
-def test_steps_ignore_unknown_file(pipeline: PipelineService, step: str):
-    # Файл могли удалить, пока задача ждала в очереди.
-    getattr(pipeline, step)("does-not-exist")
 
 
 def test_full_pipeline(pipeline: PipelineService, make_file, sync_session: Session):

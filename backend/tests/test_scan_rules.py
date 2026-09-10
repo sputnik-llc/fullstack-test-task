@@ -52,7 +52,6 @@ def test_size_threshold_comes_from_settings(monkeypatch: pytest.MonkeyPatch):
     result = scan(facts(size=3 * 1024 * 1024))
 
     assert result.status is ScanStatus.SUSPICIOUS
-    # Текст сообщения считается от порога, а не захардкожен.
     assert result.details == "file is larger than 2 MB"
 
 
@@ -60,7 +59,7 @@ def test_size_threshold_comes_from_settings(monkeypatch: pytest.MonkeyPatch):
     ("mime", "expected"),
     [
         ("application/pdf", ScanStatus.CLEAN),
-        ("application/octet-stream", ScanStatus.CLEAN),  # осознанное послабление
+        ("application/octet-stream", ScanStatus.CLEAN),
         ("text/plain", ScanStatus.SUSPICIOUS),
     ],
 )
