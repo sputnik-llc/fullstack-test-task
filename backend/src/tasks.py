@@ -1,4 +1,6 @@
 import asyncio
+from collections.abc import Iterator
+from pathlib import Path
 
 from celery import Celery
 
@@ -8,8 +10,9 @@ from src.db.file import StoredFile
 from src.db.session import async_session_factory
 from src.domain.alert_rules import build_alert
 from src.domain.enums import ProcessingStatus, ScanStatus
-from src.domain.metadata import ContentKind, ContentStats, build_metadata, detect_content_kind
+from src.domain.metadata import build_metadata, compute_content_stats, detect_content_kind
 from src.domain.scan_rules import FileFacts, scan
+from src.storage.provider import get_storage
 
 _worker_loop: asyncio.AbstractEventLoop | None = None
 
@@ -31,6 +34,13 @@ def _file_facts(file_item: StoredFile) -> FileFacts:
         mime_type=file_item.mime_type,
         size=file_item.size,
     )
+
+
+def _read_in_chunks(path: Path, chunk_size: int) -> Iterator[bytes]:
+    """Отдаёт файл кусками: пиковая память O(чанк), а не O(файл)."""
+    with path.open("rb") as stream:
+        while chunk := stream.read(chunk_size):
+            yield chunk
 
 
 async def _scan_file_for_threats(file_id: str) -> None:
@@ -56,8 +66,8 @@ async def _extract_file_metadata(file_id: str) -> None:
         if not file_item:
             return
 
-        stored_path = settings.storage_dir / file_item.stored_name
-        if not stored_path.exists():
+        storage = get_storage()
+        if not storage.exists(file_item.stored_name):
             file_item.processing_status = ProcessingStatus.FAILED
             if file_item.scan_status == ScanStatus.PENDING:
                 file_item.scan_status = ScanStatus.FAILED
@@ -68,13 +78,9 @@ async def _extract_file_metadata(file_id: str) -> None:
 
         facts = _file_facts(file_item)
         kind = detect_content_kind(facts.mime_type)
-        stats = ContentStats()
-
-        if kind is ContentKind.TEXT:
-            content = stored_path.read_text(encoding="utf-8", errors="ignore")
-            stats = ContentStats(line_count=len(content.splitlines()), char_count=len(content))
-        elif kind is ContentKind.PDF:
-            stats = ContentStats(pdf_page_count=stored_path.read_bytes().count(b"/Type /Page"))
+        # Генератор ленивый: для типов без метрик файл не откроется вовсе.
+        chunks = _read_in_chunks(storage.resolve(file_item.stored_name), settings.upload_chunk_size)
+        stats = compute_content_stats(chunks, kind)
 
         file_item.metadata_json = build_metadata(facts, stats)
         file_item.processing_status = ProcessingStatus.PROCESSED

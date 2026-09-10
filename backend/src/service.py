@@ -1,4 +1,5 @@
 import mimetypes
+from collections.abc import AsyncIterator
 from pathlib import Path
 from uuid import uuid4
 
@@ -10,10 +11,13 @@ from src.db.alert import Alert
 from src.db.file import StoredFile
 from src.db.session import async_session_factory
 from src.domain.enums import ProcessingStatus
+from src.storage.provider import get_storage
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-STORAGE_DIR = settings.storage_dir
-STORAGE_DIR.mkdir(parents=True, exist_ok=True)
+
+async def _iter_upload(upload_file: UploadFile, chunk_size: int) -> AsyncIterator[bytes]:
+    """Режет загружаемый файл на чанки, не поднимая его целиком в память."""
+    while chunk := await upload_file.read(chunk_size):
+        yield chunk
 
 
 async def list_files() -> list[StoredFile]:
@@ -37,15 +41,16 @@ async def get_file(file_id: str) -> StoredFile:
 
 
 async def create_file(title: str, upload_file: UploadFile) -> StoredFile:
-    content = await upload_file.read()
-    if not content:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty")
+    storage = get_storage()
 
     file_id = str(uuid4())
     suffix = Path(upload_file.filename or "").suffix
     stored_name = f"{file_id}{suffix}"
-    stored_path = STORAGE_DIR / stored_name
-    stored_path.write_bytes(content)
+
+    size = await storage.save(_iter_upload(upload_file, settings.upload_chunk_size), stored_name)
+    if size == 0:
+        await storage.delete(stored_name)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty")
 
     file_item = StoredFile(
         id=file_id,
@@ -53,13 +58,18 @@ async def create_file(title: str, upload_file: UploadFile) -> StoredFile:
         original_name=upload_file.filename or stored_name,
         stored_name=stored_name,
         mime_type=upload_file.content_type or mimetypes.guess_type(stored_name)[0] or "application/octet-stream",
-        size=len(content),
+        size=size,
         processing_status=ProcessingStatus.UPLOADED,
     )
-    async with async_session_factory() as session:
-        session.add(file_item)
-        await session.commit()
-        await session.refresh(file_item)
+    try:
+        async with async_session_factory() as session:
+            session.add(file_item)
+            await session.commit()
+            await session.refresh(file_item)
+    except BaseException:
+        # Иначе на диске остался бы блоб, на который никто не ссылается.
+        await storage.delete(stored_name)
+        raise
     return file_item
 
 
@@ -79,19 +89,21 @@ async def delete_file(file_id: str) -> None:
         file_item = await session.get(StoredFile, file_id)
         if not file_item:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
-        stored_path = STORAGE_DIR / file_item.stored_name
-        if stored_path.exists():
-            stored_path.unlink()
+        stored_name = file_item.stored_name
         await session.delete(file_item)
         await session.commit()
 
+    # Блоб удаляем только после успешного коммита: при откате транзакции
+    # запись осталась бы в БД, а файл на диске уже пропал.
+    await get_storage().delete(stored_name)
+
 
 async def get_file_path(file_id: str) -> tuple[StoredFile, Path]:
+    storage = get_storage()
     file_item = await get_file(file_id)
-    stored_path = STORAGE_DIR / file_item.stored_name
-    if not stored_path.exists():
+    if not storage.exists(file_item.stored_name):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Stored file not found")
-    return file_item, stored_path
+    return file_item, storage.resolve(file_item.stored_name)
 
 
 async def create_alert(file_id: str, level: str, message: str) -> Alert:
