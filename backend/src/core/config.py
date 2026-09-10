@@ -22,6 +22,7 @@ class Settings(BaseSettings):
 
     # Worker
     redis_url: str = "redis://backend-redis:6379/0"
+    broker_timeout_seconds: float = 2.0
 
     # Storage
     storage_dir: Path = BASE_DIR / "storage" / "files"

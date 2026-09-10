@@ -26,6 +26,11 @@ def run_in_worker_loop(coroutine):
 
 
 celery_app = Celery("file_tasks", broker=settings.redis_url, backend=settings.redis_url)
+celery_app.conf.broker_connection_timeout = settings.broker_timeout_seconds
+celery_app.conf.broker_transport_options = {
+    "socket_connect_timeout": settings.broker_timeout_seconds,
+    "socket_timeout": settings.broker_timeout_seconds,
+}
 
 
 def _file_facts(file_item: StoredFile) -> FileFacts:

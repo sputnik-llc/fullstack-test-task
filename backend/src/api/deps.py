@@ -1,0 +1,46 @@
+import logging
+from collections.abc import AsyncIterator
+from typing import Annotated
+
+import anyio.to_thread
+from fastapi import Depends, UploadFile
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.core.config import settings
+from src.db.session import get_session
+from src.services.alert_service import AlertService
+from src.services.file_service import FileService
+from src.storage.provider import get_storage
+from src.tasks import scan_file_for_threats
+
+logger = logging.getLogger(__name__)
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+def _enqueue(file_id: str) -> None:
+    scan_file_for_threats.apply_async(args=[file_id], retry=False)
+
+
+async def dispatch_processing(file_id: str) -> None:
+    try:
+        await anyio.to_thread.run_sync(_enqueue, file_id)
+    except Exception:
+        logger.exception("Не удалось поставить файл %s в очередь обработки", file_id)
+
+
+async def iter_upload_chunks(upload_file: UploadFile) -> AsyncIterator[bytes]:
+    while chunk := await upload_file.read(settings.upload_chunk_size):
+        yield chunk
+
+
+def get_file_service(session: SessionDep) -> FileService:
+    return FileService(session=session, storage=get_storage(), dispatch=dispatch_processing)
+
+
+def get_alert_service(session: SessionDep) -> AlertService:
+    return AlertService(session=session)
+
+
+FileServiceDep = Annotated[FileService, Depends(get_file_service)]
+AlertServiceDep = Annotated[AlertService, Depends(get_alert_service)]
