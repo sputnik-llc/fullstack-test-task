@@ -1,7 +1,7 @@
 import mimetypes
 from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
-from uuid import uuid4
+from uuid import uuid7
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -44,7 +44,7 @@ class FileService:
         content_type: str | None,
         chunks: AsyncIterator[bytes],
     ) -> StoredFile:
-        file_id = str(uuid4())
+        file_id = str(uuid7())
         stored_name = f"{file_id}{Path(filename or '').suffix}"
 
         size = await self._storage.save(chunks, stored_name)
