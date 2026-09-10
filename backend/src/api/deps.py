@@ -11,7 +11,7 @@ from src.db.session import get_session
 from src.services.alert_service import AlertService
 from src.services.file_service import FileService
 from src.storage.provider import get_storage
-from src.tasks import scan_file_for_threats
+from src.worker.pipeline import build_processing_chain
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
 def _enqueue(file_id: str) -> None:
-    scan_file_for_threats.apply_async(args=[file_id], retry=False)
+    build_processing_chain(file_id).apply_async(retry=False)
 
 
 async def dispatch_processing(file_id: str) -> None:

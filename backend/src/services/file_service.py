@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.exceptions import EmptyFile, FileNotFound, StoredBlobMissing
-from src.db.file import StoredFile
+from src.db.models import StoredFile
 from src.domain.enums import ProcessingStatus
 from src.storage.base import FileStorage
 

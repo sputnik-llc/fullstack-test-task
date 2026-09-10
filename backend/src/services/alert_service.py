@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.db.alert import Alert
+from src.db.models import Alert
 
 
 class AlertService:
