@@ -36,10 +36,6 @@ TEXT_CASES = {
 @pytest.mark.parametrize("text", TEXT_CASES.values(), ids=list(TEXT_CASES))
 @pytest.mark.parametrize("chunk_size", CHUNK_SIZES)
 def test_text_stats_match_single_pass(text: str, chunk_size: int):
-    """Потоковый подсчёт обязан совпадать с наивным однопроходным.
-
-    Границы чанков не должны резать многобайтовые символы и пары CRLF.
-    """
     data = text.encode("utf-8")
 
     stats = compute_content_stats(chunked(data, chunk_size), ContentKind.TEXT)

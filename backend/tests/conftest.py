@@ -1,5 +1,5 @@
 import socket
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from functools import lru_cache
 from pathlib import Path
 
@@ -25,11 +25,6 @@ TEST_DATABASE = f"{settings.postgres_db}_autotests"
 
 @lru_cache
 def _db_host() -> str:
-    """Хост БД для текущего окружения.
-
-    В контейнере это имя сервиса из docker-сети, с хоста разработчика оно
-    не резолвится - там база доступна через проброшенный порт на localhost.
-    """
     try:
         socket.getaddrinfo(settings.postgres_host, settings.pgport)
     except socket.gaierror:
@@ -53,7 +48,6 @@ def _maintenance_dsn() -> str:
 
 @pytest.fixture(scope="session", autouse=True)
 def test_database() -> Iterator[None]:
-    """Отдельная база на прогон: dev-данные тесты не видят и не портят."""
     with psycopg.connect(_maintenance_dsn(), autocommit=True) as admin:
         admin.execute(f'DROP DATABASE IF EXISTS "{TEST_DATABASE}"')
         admin.execute(f'CREATE DATABASE "{TEST_DATABASE}"')
@@ -80,8 +74,21 @@ def sync_session(test_database: None) -> Iterator[Session]:
 
 
 @pytest.fixture
+def committed_statuses(test_database: None) -> Iterator[Callable[[str], tuple[str, str]]]:
+    engine = create_engine(_sqlalchemy_dsn("psycopg", TEST_DATABASE))
+
+    def read(file_id: str) -> tuple[str, str]:
+        with Session(engine) as session:
+            item = session.get(StoredFile, file_id)
+            assert item is not None
+            return item.processing_status, item.scan_status
+
+    yield read
+    engine.dispose()
+
+
+@pytest.fixture
 def storage_dir(tmp_path: Path) -> Path:
-    """Каталог блобов: тесты проверяют по нему, что файл лёг и удалился."""
     return tmp_path / "files"
 
 

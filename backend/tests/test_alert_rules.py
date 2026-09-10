@@ -31,8 +31,6 @@ def test_failed_processing_gives_critical():
 
 @pytest.mark.parametrize("requires_attention", [True, False])
 def test_failed_wins_over_requires_attention(requires_attention: bool):
-    # Порядок веток важен: подозрительный файл, у которого потерялся блоб,
-    # должен дать critical, а не warning.
     draft = build_alert(ProcessingStatus.FAILED, requires_attention=requires_attention, scan_details="whatever")
 
     assert draft.level is AlertLevel.CRITICAL

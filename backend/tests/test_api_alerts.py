@@ -22,11 +22,6 @@ async def test_alerts_are_listed_newest_first(client: AsyncClient, sync_session:
 
 
 async def test_delete_file_removes_its_alerts(client: AsyncClient, sync_session: Session):
-    """Регресс: DELETE падал 500 для любого обработанного файла.
-
-    У каждого обработанного файла есть алерт, а внешний ключ был без
-    ON DELETE CASCADE - удаление нарушало ограничение.
-    """
     file_id = (await upload(client)).json()["id"]
     add_alert(sync_session, file_id, level="warning", message="File requires attention")
 

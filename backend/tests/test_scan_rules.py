@@ -69,7 +69,6 @@ def test_pdf_mime_mismatch(mime: str, expected: ScanStatus):
 
 
 def test_reasons_are_joined_in_fixed_order():
-    # scan_details попадает в БД и в текст алерта: порядок - часть контракта
     result = scan(facts(name="big.js", size=20 * 1024 * 1024))
 
     assert result.details == "suspicious extension .js, file is larger than 10 MB"
