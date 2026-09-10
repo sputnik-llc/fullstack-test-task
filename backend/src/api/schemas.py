@@ -12,7 +12,7 @@ class FileItem(BaseModel):
     mime_type: str
     size: int
     processing_status: str
-    scan_status: str | None
+    scan_status: str
     scan_details: str | None
     metadata_json: dict | None
     requires_attention: bool

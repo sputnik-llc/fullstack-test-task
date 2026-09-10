@@ -1,25 +1,43 @@
 services:
   backend:
-    build: ./backend
-    command: uvicorn src.app:app --host 0.0.0.0 --reload --port 8000
+    build:
+      context: ./backend
+      target: dev
+    command: uvicorn src.main:app --host 0.0.0.0 --reload --port 8000
     container_name: backend
     volumes:
       - ./backend:/backend
+      - backend-storage:/backend/storage
     env_file: ".env.dev"
     ports:
       - "8000:8000"
     depends_on:
-      - backend-db
+      backend-db:
+        condition: service_healthy
+      backend-redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
 
   backend-worker:
-    build: ./backend
-    command: [ 'celery', '-A', 'src.tasks.celery_app', 'worker', '-l', 'info' ]
+    build:
+      context: ./backend
+      target: dev
+    command: [ 'celery', '-A', 'src.worker.celery_app', 'worker', '-l', 'info' ]
     container_name: backend-worker
     env_file: ".env.dev"
     volumes:
       - ./backend:/backend
+      - backend-storage:/backend/storage
     depends_on:
-      - backend-db
+      backend-db:
+        condition: service_healthy
+      backend-redis:
+        condition: service_healthy
 
   backend-db:
     image: postgres:latest
@@ -29,10 +47,20 @@ services:
     env_file: ".env.dev"
     volumes:
       - backend-db-volume:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB -p 5433"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
   backend-redis:
     image: redis:latest
     container_name: backend-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
 
   frontend:
     build:
@@ -41,6 +69,10 @@ services:
     container_name: frontend
     ports:
       - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   backend-db-volume:
+  backend-storage:
