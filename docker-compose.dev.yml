@@ -3,7 +3,7 @@ services:
     build:
       context: ./backend
       target: dev
-    command: uvicorn src.app:app --host 0.0.0.0 --reload --port 8000
+    command: uvicorn src.main:app --host 0.0.0.0 --reload --port 8000
     container_name: backend
     volumes:
       - ./backend:/backend
@@ -16,6 +16,12 @@ services:
         condition: service_healthy
       backend-redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
 
   backend-worker:
     build:
@@ -64,7 +70,8 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
 volumes:
   backend-db-volume:
