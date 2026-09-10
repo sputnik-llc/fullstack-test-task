@@ -7,7 +7,7 @@ ERROR_STATUS: dict[type[AppError], int] = {
     FileNotFound: status.HTTP_404_NOT_FOUND,
     StoredBlobMissing: status.HTTP_404_NOT_FOUND,
     EmptyFile: status.HTTP_400_BAD_REQUEST,
-    FileTooLarge: status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+    FileTooLarge: status.HTTP_413_CONTENT_TOO_LARGE,
 }
 
 

@@ -9,7 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.config import settings
 from src.db.session import get_session
 from src.services.alert_service import AlertService
-from src.services.file_service import FileService
+from src.services.file_service import FileService, ProcessingDispatcher
+from src.storage.base import FileStorage
 from src.storage.provider import get_storage
 from src.worker.pipeline import build_processing_chain
 
@@ -34,8 +35,16 @@ async def iter_upload_chunks(upload_file: UploadFile) -> AsyncIterator[bytes]:
         yield chunk
 
 
-def get_file_service(session: SessionDep) -> FileService:
-    return FileService(session=session, storage=get_storage(), dispatch=dispatch_processing)
+def get_dispatcher() -> ProcessingDispatcher:
+    return dispatch_processing
+
+
+def get_file_service(
+    session: SessionDep,
+    storage: Annotated[FileStorage, Depends(get_storage)],
+    dispatch: Annotated[ProcessingDispatcher, Depends(get_dispatcher)],
+) -> FileService:
+    return FileService(session=session, storage=storage, dispatch=dispatch)
 
 
 def get_alert_service(session: SessionDep) -> AlertService:
