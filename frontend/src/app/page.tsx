@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import {
   Alert,
   Badge,
@@ -15,9 +15,9 @@ import {
   Table,
 } from "react-bootstrap";
 
-import { getAlerts } from "@/api/alerts";
-import { downloadUrl, getFiles, uploadFile } from "@/api/files";
-import type { AlertItem, FileItem } from "@/api/types";
+import { downloadUrl } from "@/api/files";
+import { useAlerts } from "@/hooks/useAlerts";
+import { useFiles } from "@/hooks/useFiles";
 import { formatDate, formatSize } from "@/lib/format";
 
 function getLevelVariant(level: string) {
@@ -49,65 +49,48 @@ function getProcessingVariant(status: string) {
 }
 
 export default function Page() {
-  const [files, setFiles] = useState<FileItem[]>([]);
-  const [alerts, setAlerts] = useState<AlertItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const files = useFiles();
+  const alerts = useAlerts({ pollWhile: files.isProcessing });
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [title, setTitle] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  async function loadData() {
-    setIsLoading(true);
-    setErrorMessage(null);
+  const errorMessage = formError ?? files.error ?? alerts.error;
+  const isLoading = files.isLoading || alerts.isLoading;
 
-    try {
-      const [filesData, alertsData] = await Promise.all([
-        getFiles(),
-        getAlerts(),
-      ]);
-
-      setFiles(filesData);
-      setAlerts(alertsData);
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : "Произошла ошибка",
-      );
-    } finally {
-      setIsLoading(false);
-    }
+  async function refreshAll() {
+    await Promise.all([files.refresh(), alerts.refresh()]);
   }
-
-  useEffect(() => {
-    void loadData();
-  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!title.trim() || !selectedFile) {
-      setErrorMessage("Укажите название и выберите файл");
+      setFormError("Укажите название и выберите файл");
       return;
     }
 
     setIsSubmitting(true);
-    setErrorMessage(null);
+    setFormError(null);
 
     try {
-      await uploadFile(title.trim(), selectedFile);
-
-      setShowModal(false);
-      setTitle("");
-      setSelectedFile(null);
-      await loadData();
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : "Произошла ошибка",
-      );
+      await files.upload(title.trim(), selectedFile);
+      closeModal();
+      await alerts.refresh();
+    } catch {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function closeModal() {
+    setShowModal(false);
+    setTitle("");
+    setSelectedFile(null);
+    setFormError(null);
   }
 
   return (
@@ -127,7 +110,7 @@ export default function Page() {
                 <div className="d-flex gap-2">
                   <Button
                     variant="outline-secondary"
-                    onClick={() => void loadData()}
+                    onClick={() => void refreshAll()}
                   >
                     Обновить
                   </Button>
@@ -149,7 +132,7 @@ export default function Page() {
             <Card.Header className="bg-white border-0 pt-4 px-4">
               <div className="d-flex justify-content-between align-items-center">
                 <h2 className="h5 mb-0">Файлы</h2>
-                <Badge bg="secondary">{files.length}</Badge>
+                <Badge bg="secondary">{files.files.length}</Badge>
               </div>
             </Card.Header>
             <Card.Body className="px-4 pb-4">
@@ -173,7 +156,7 @@ export default function Page() {
                       </tr>
                     </thead>
                     <tbody>
-                      {files.length === 0 ? (
+                      {files.files.length === 0 ? (
                         <tr>
                           <td
                             colSpan={8}
@@ -183,7 +166,7 @@ export default function Page() {
                           </td>
                         </tr>
                       ) : (
-                        files.map((file) => (
+                        files.files.map((file) => (
                           <tr key={file.id}>
                             <td>
                               <div className="fw-semibold">{file.title}</div>
@@ -244,7 +227,7 @@ export default function Page() {
             <Card.Header className="bg-white border-0 pt-4 px-4">
               <div className="d-flex justify-content-between align-items-center">
                 <h2 className="h5 mb-0">Алерты</h2>
-                <Badge bg="secondary">{alerts.length}</Badge>
+                <Badge bg="secondary">{alerts.alerts.length}</Badge>
               </div>
             </Card.Header>
             <Card.Body className="px-4 pb-4">
@@ -265,7 +248,7 @@ export default function Page() {
                       </tr>
                     </thead>
                     <tbody>
-                      {alerts.length === 0 ? (
+                      {alerts.alerts.length === 0 ? (
                         <tr>
                           <td
                             colSpan={5}
@@ -275,7 +258,7 @@ export default function Page() {
                           </td>
                         </tr>
                       ) : (
-                        alerts.map((item) => (
+                        alerts.alerts.map((item) => (
                           <tr key={item.id}>
                             <td>{item.id}</td>
                             <td className="small">{item.file_id}</td>
@@ -298,7 +281,7 @@ export default function Page() {
         </Col>
       </Row>
 
-      <Modal show={showModal} onHide={() => setShowModal(false)} centered>
+      <Modal show={showModal} onHide={closeModal} centered>
         <Form onSubmit={handleSubmit}>
           <Modal.Header closeButton>
             <Modal.Title>Добавить файл</Modal.Title>
