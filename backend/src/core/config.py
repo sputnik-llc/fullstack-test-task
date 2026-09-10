@@ -26,7 +26,6 @@ class Settings(BaseSettings):
 
     # Storage
     storage_dir: Path = BASE_DIR / "storage" / "files"
-    max_upload_size: int = 100 * 1024 * 1024
     upload_chunk_size: int = 1024 * 1024
 
     # Scan rules
