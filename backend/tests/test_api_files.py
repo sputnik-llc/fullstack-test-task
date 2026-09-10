@@ -31,7 +31,6 @@ async def test_upload_returns_created_file(client: AsyncClient):
 async def test_upload_writes_blob_to_storage(client: AsyncClient, storage_dir: Path):
     file_id = (await upload(client)).json()["id"]
 
-    # stored_name наружу не отдаётся, поэтому ищем блоб по префиксу с id.
     stored = list(storage_dir.glob(f"{file_id}*"))
     assert len(stored) == 1
     assert stored[0].read_bytes() == TEXT
