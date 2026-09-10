@@ -1,4 +1,4 @@
-import type { AlertLevel, ProcessingStatus } from "@/api/types";
+import type { AlertLevel, ProcessingStatus, ScanStatus } from "@/api/types";
 
 /** Record по союзу: пропущенный статус — ошибка компиляции, а не тихий дефолт. */
 const PROCESSING_VARIANTS: Record<ProcessingStatus, string> = {
@@ -20,4 +20,15 @@ export function processingVariant(status: ProcessingStatus): string {
 
 export function alertVariant(level: AlertLevel): string {
   return ALERT_VARIANTS[level];
+}
+
+const SCAN_VARIANTS: Record<ScanStatus, string> = {
+  pending: "secondary",
+  clean: "success",
+  suspicious: "warning",
+  failed: "danger",
+};
+
+export function scanVariant(status: ScanStatus): string {
+  return SCAN_VARIANTS[status];
 }

@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { Alert, Button, Card, Col, Container, Row } from "react-bootstrap";
 
+import type { FileItem } from "@/api/types";
 import { AlertsTable } from "@/components/AlertsTable";
+import { DeleteFileDialog } from "@/components/DeleteFileDialog";
 import { FilesTable } from "@/components/FilesTable";
+import { RenameFileModal } from "@/components/RenameFileModal";
 import { SectionCard } from "@/components/SectionCard";
 import { UploadFileModal } from "@/components/UploadFileModal";
 import { useAlerts } from "@/hooks/useAlerts";
@@ -13,7 +16,10 @@ import { useFiles } from "@/hooks/useFiles";
 export default function Page() {
   const files = useFiles();
   const alerts = useAlerts({ pollWhile: files.isProcessing });
+
   const [showUpload, setShowUpload] = useState(false);
+  const [fileToRename, setFileToRename] = useState<FileItem | null>(null);
+  const [fileToDelete, setFileToDelete] = useState<FileItem | null>(null);
 
   const errorMessage = files.error ?? alerts.error;
   const isLoading = files.isLoading || alerts.isLoading;
@@ -24,6 +30,11 @@ export default function Page() {
 
   async function handleUpload(title: string, file: File) {
     await files.upload(title, file);
+    await alerts.refresh();
+  }
+
+  async function handleDelete(id: string) {
+    await files.remove(id);
     await alerts.refresh();
   }
 
@@ -68,7 +79,11 @@ export default function Page() {
             isLoading={isLoading}
             className="mb-4"
           >
-            <FilesTable files={files.files} />
+            <FilesTable
+              files={files.files}
+              onRename={setFileToRename}
+              onDelete={setFileToDelete}
+            />
           </SectionCard>
 
           <SectionCard
@@ -85,6 +100,18 @@ export default function Page() {
         show={showUpload}
         onHide={() => setShowUpload(false)}
         onSubmit={handleUpload}
+      />
+
+      <RenameFileModal
+        file={fileToRename}
+        onHide={() => setFileToRename(null)}
+        onSubmit={files.rename}
+      />
+
+      <DeleteFileDialog
+        file={fileToDelete}
+        onHide={() => setFileToDelete(null)}
+        onConfirm={handleDelete}
       />
     </Container>
   );
