@@ -38,7 +38,6 @@ type AlertItem = {
   created_at: string;
 };
 
-
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("ru-RU", {
     dateStyle: "short",
@@ -118,7 +117,9 @@ export default function Page() {
       setFiles(filesData);
       setAlerts(alertsData);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Произошла ошибка");
+      setErrorMessage(
+        error instanceof Error ? error.message : "Произошла ошибка",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -158,7 +159,9 @@ export default function Page() {
       setSelectedFile(null);
       await loadData();
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Произошла ошибка");
+      setErrorMessage(
+        error instanceof Error ? error.message : "Произошла ошибка",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -174,11 +177,15 @@ export default function Page() {
                 <div>
                   <h1 className="h3 mb-2">Управление файлами</h1>
                   <p className="text-secondary mb-0">
-                    Загрузка файлов, просмотр статусов обработки и ленты алертов.
+                    Загрузка файлов, просмотр статусов обработки и ленты
+                    алертов.
                   </p>
                 </div>
                 <div className="d-flex gap-2">
-                  <Button variant="outline-secondary" onClick={() => void loadData()}>
+                  <Button
+                    variant="outline-secondary"
+                    onClick={() => void loadData()}
+                  >
                     Обновить
                   </Button>
                   <Button variant="primary" onClick={() => setShowModal(true)}>
@@ -225,7 +232,10 @@ export default function Page() {
                     <tbody>
                       {files.length === 0 ? (
                         <tr>
-                          <td colSpan={8} className="text-center py-4 text-secondary">
+                          <td
+                            colSpan={8}
+                            className="text-center py-4 text-secondary"
+                          >
                             Файлы пока не загружены
                           </td>
                         </tr>
@@ -234,19 +244,31 @@ export default function Page() {
                           <tr key={file.id}>
                             <td>
                               <div className="fw-semibold">{file.title}</div>
-                              <div className="small text-secondary">{file.id}</div>
+                              <div className="small text-secondary">
+                                {file.id}
+                              </div>
                             </td>
                             <td>{file.original_name}</td>
                             <td>{file.mime_type}</td>
                             <td>{formatSize(file.size)}</td>
                             <td>
-                              <Badge bg={getProcessingVariant(file.processing_status)}>
+                              <Badge
+                                bg={getProcessingVariant(
+                                  file.processing_status,
+                                )}
+                              >
                                 {file.processing_status}
                               </Badge>
                             </td>
                             <td>
                               <div className="d-flex flex-column gap-1">
-                                <Badge bg={file.requires_attention ? "warning" : "success"}>
+                                <Badge
+                                  bg={
+                                    file.requires_attention
+                                      ? "warning"
+                                      : "success"
+                                  }
+                                >
                                   {file.scan_status ?? "pending"}
                                 </Badge>
                                 <span className="small text-secondary">
@@ -302,7 +324,10 @@ export default function Page() {
                     <tbody>
                       {alerts.length === 0 ? (
                         <tr>
-                          <td colSpan={5} className="text-center py-4 text-secondary">
+                          <td
+                            colSpan={5}
+                            className="text-center py-4 text-secondary"
+                          >
                             Алертов пока нет
                           </td>
                         </tr>
@@ -312,7 +337,9 @@ export default function Page() {
                             <td>{item.id}</td>
                             <td className="small">{item.file_id}</td>
                             <td>
-                              <Badge bg={getLevelVariant(item.level)}>{item.level}</Badge>
+                              <Badge bg={getLevelVariant(item.level)}>
+                                {item.level}
+                              </Badge>
                             </td>
                             <td>{item.message}</td>
                             <td>{formatDate(item.created_at)}</td>
@@ -347,13 +374,18 @@ export default function Page() {
               <Form.Control
                 type="file"
                 onChange={(event) =>
-                  setSelectedFile((event.target as HTMLInputElement).files?.[0] ?? null)
+                  setSelectedFile(
+                    (event.target as HTMLInputElement).files?.[0] ?? null,
+                  )
                 }
               />
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="outline-secondary" onClick={() => setShowModal(false)}>
+            <Button
+              variant="outline-secondary"
+              onClick={() => setShowModal(false)}
+            >
               Отмена
             </Button>
             <Button type="submit" variant="primary" disabled={isSubmitting}>
